@@ -1,16 +1,17 @@
 {
-  "as_of": "2026-11-28T16:15:00+09:00",
-  "phase": "2번째 빌드 — 실기기 지적 4건(HO-2026-1127)",
-  "current_task": "2번째 빌드 «준비 끝» — main 876a631(#105 · #106 · #107 · #108) · r8Debug 9 + 1항 ✔ · 서명 대기",
+  "as_of": "2026-11-29T02:40:00+09:00",
+  "phase": "3번째 빌드 — 휜 쪽 밑줄 정확도 · 줄 이음 · 필터 캡슐(HO-2026-1128 · 2라운드 HO-2026-1129)",
+  "current_task": "3번째 빌드 후보 main 52c7e8a(#110 · #111 · #112 · #114 · #115) · r8Debug 순회 아침으로(에뮬레이터 메모리 부족) · 서명 대기",
   "waiting_on": [
-    "사용자: 서명 번들 bash scripts/sign-release.sh(main 876a631) → «올려» · 출시 노트 · 검토 보내기 → 실기기 확인",
-    "LC: 에뮬레이터의 실제 책 사진 · 기록 정리 여부",
-    "문서 PR(이 REPORT)은 서명 뒤 머지 — «준비 끝» 뒤 main을 움직이지 않음"
+    "사용자: r8Debug 점검(실기기 대체 가능) → bash scripts/sign-release.sh(main 52c7e8a) → «올려» · 출시 노트 · 검토 보내기",
+    "사용자: 4번째 빌드 갈림 3건(스캐너 모드 · 실측 1장 · 확대 방식)",
+    "LC: draft PR #116(둘레 검출 · 머지 0) 다듬기 방향"
   ],
   "next_actions": [
-    "3번째 빌드: 폭 393dp 이하 자르기 확정 잘림 → 자르기 단계 배치",
-    "공용 TestRule(전역 ViewModel 팩토리 격리 · VM 코루틴 · prefs 정리)",
-    "시작 창 테마(시스템 어두운에서 검은 시작 창)"
+    "둘레 검출 다듬기(#116 · 위 변 못 봄 진단 → 비악화 측정)",
+    "공용 TestRule(간헐 실패 2종: DiaryFormSubmitScreenTest · AddBookPageCountScreenTest)",
+    "#114 관찰: bendOffsets 키 한도 Params로 · 휨 위 끝 상한 0.6H · 좌표 합성 회귀 견본",
+    "폭 393dp 이하 자르기 확정 잘림 · 시작 창 테마"
   ],
   "metrics": {
     "unit_tests_after_round": "main 876a631 직전 head(d439133) verifyRoborazziDebug 577/0/1 exit 0",
