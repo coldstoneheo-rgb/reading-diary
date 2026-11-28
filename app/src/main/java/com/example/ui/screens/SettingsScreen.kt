@@ -652,6 +652,10 @@ fun SettingsScreen(viewModel: ReadingViewModel) {
                             ) {
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     // 실제 머지 이력만 적는다(ADR-003 Q8). 버전 번호는 릴리스 때 오너가 정한 값(app/build.gradle.kts)을 따른다.
+                                    // 3번째 빌드(1.2)
+                                    Text("• 줄 끝에서 둘로 갈라지던 밑줄 낱말을 붙여서 담음(그 자리를 누르면 띄움)", style = MaterialTheme.typography.bodySmall)
+                                    Text("• 휜 쪽을 찍을 때 밑줄 없는 낱말이 함께 골라지던 일을 줄임", style = MaterialTheme.typography.bodySmall)
+                                    Text("• 서재 위 필터 버튼 줄의 양옆 여백을 똑같이 맞춤", style = MaterialTheme.typography.bodySmall)
                                     // 2번째 빌드(1.1)
                                     Text("• 사진에서 글자를 읽으면 밑줄 친 어절만 먼저 담김(전체 글은 «원문 전체»)", style = MaterialTheme.typography.bodySmall)
                                     Text("• 새 책은 «읽기 시작»을 누른 날짜·시각부터 진척도와 기록이 열림", style = MaterialTheme.typography.bodySmall)
