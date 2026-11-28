@@ -117,6 +117,8 @@ object GoldenMeasure {
         sb.append("\n## 엔진 출력 ↔ 정답\n\n")
         sb.append("| 자료 | 엔진 | 대상 | 어절 정밀도 | 어절 재현율 | 글자 오류율 | 맞은/낸/정답 어절 |\n|---|---|---|---|---|---|---|\n")
         val goldens = files.map { GoldenSet.parse(it.name.removeSuffix(".golden.txt"), it.readText()) }
+        val goldenTexts = files.associate { it.name.removeSuffix(".golden.txt") to it.readText() }
+        val enclosure = mutableListOf<Pair<String, EnclosureMeasure.Result>>()
         val engines = File(dir, "outputs").listFiles { f -> f.isDirectory }?.sortedBy { it.name }.orEmpty()
         var rows = 0
         for (g in goldens) for (e in engines) for (t in TARGETS) {
@@ -239,6 +241,7 @@ object GoldenMeasure {
                     for ((name, p) in APP_WORD_PARAMS) {
                         paramTallies.getOrPut(name) { WordTally() }.add(id, AppWordMeasure.run(g, sg, sw, sh, stsv, p))
                     }
+                    enclosure += id to EnclosureMeasure.run(g, goldenTexts.getValue(g.id), sg, sw, sh, stsv)
                     for (flt in AppWordMeasure.FILTERS) {
                         val aw = AppWordMeasure.run(g, sg, sw, sh, stsv, filter = flt)
                         wordTallies.getOrPut("앱 해상도(근사) · ${flt.name}") { WordTally() }.add(id, aw)
@@ -296,6 +299,13 @@ object GoldenMeasure {
             sb.append("\n### 장별 나란히(앱 해상도 · 줄 제외 없음): 글자 폭 비례 판정(위 «앱 해상도» 행) ↔ 앱 어절 판정\n\n")
             sb.append("| 자료 | 글자 폭 판정 맞음/오검출/놓침 | 앱 어절 판정 맞음/오검출/놓침 | 정밀도 | 재현율 | 비침 | 글자 폭 판정 본문 밖 구간 | 앱 판정 본문 밖 구간 | 본문 밖 미리 선택 어절 | 본문 줄 안 정답 밖 미리 선택 | 대응 실패 정답 줄 |\n|---|---|---|---|---|---|---|---|---|---|---|\n")
             for (row in sideBySide) sb.append(row)
+        }
+        if (enclosure.isNotEmpty()) {
+            sb.append("\n## 둘레 규칙(네모 · 동그라미 안 어절 · 4번째 빌드 ① · 앱 미연결 · 앱 해상도)\n\n")
+            sb.append("정답 = 정답 파일 주석 `#mark … box|circle`. 주석 없는 장에서 켠 어절은 모두 오검출. «켠 어절 전체»는 본문 밖 줄 포함 엔진 어절 수.\n\n")
+            sb.append("| 자료 | 맞음/오검출/놓침 | 켠 엔진 어절 전체 | 놓친 어절의 떨어진 까닭 |\n|---|---|---|---|\n")
+            for ((id, r) in enclosure) sb.append("| $id | ${r.tp}/${r.fp}/${r.fn} | ${r.lit} | ${r.missWhy.entries.joinToString(" · ") { "${it.key} ${it.value}" }.ifEmpty { "—" }} |\n")
+            sb.append("| 합계 | ${enclosure.sumOf { it.second.tp }}/${enclosure.sumOf { it.second.fp }}/${enclosure.sumOf { it.second.fn }} | ${enclosure.sumOf { it.second.lit }} | |\n")
         }
         sb.append("\n«⚠» 행은 수치가 없고 합계에서 빠진다 — 합계 분모는 «⚠» 없는 행의 맞음+오검출 · 맞음+미검출만 더한다(뺀 장 수를 합계 옆에 적는다).\n")
         sb.append("\n어절별 상세 = 같은 폴더 `_results/details.md`(레포 밖에만).\n")
