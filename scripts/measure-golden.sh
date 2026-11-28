@@ -6,7 +6,7 @@
 # 결과: <각 폴더>/_results/measure.md (첫 줄 = head SHA · 실행 시각). 종료코드 0 = 측정이 돌았다(수치 합격 판정은 하지 않는다).
 set -euo pipefail
 ROOT="${1:?자료 부모 폴더를 첫 인자로}"
-SETS=(golden golden-user-20261127 golden-user-crop-20261127 golden-tester-20261127)
+SETS=(golden golden-user-20261127 golden-user-crop-20261127 golden-tester-20261127 golden-user-20261128 golden-user-scan-20261128 golden-user-crop-20261128 golden-user-scan-crop-20261128)
 cd "$(dirname "$0")/.."
 GRADLE=$(ls -d "$HOME"/.gradle/wrapper/dists/gradle-9.4.1-bin/*/gradle-9.4.1/bin/gradle 2>/dev/null | head -1 || true)
 [ -n "$GRADLE" ] || { echo "gradle 9.4.1 배포판 없음"; exit 2; }
