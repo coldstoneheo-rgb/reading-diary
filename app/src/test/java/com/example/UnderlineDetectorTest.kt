@@ -274,8 +274,10 @@ class UnderlineDetectorTest {
     assertEquals(20.0, o[549], 1e-9)
     assertEquals(10.0, o[425], 1e-9) // 어절 가운데(350 · 500) 사이 직선 보간
     // 위로 들린 줄 끝은 따라가지 않는다(아치형 줄 끝에서 띠가 올라가 밑줄을 놓친 실측 — 아래로만)
-    val up = bent.dropLast(1) + Box(450, 20, 550, 60)
-    assertEquals(null, UnderlineDetector.bendOffsets(up, Box(0, 40, 550, 80), 0.0, 275.0, 0, 550, 0.15))
+    val mixed = listOf(Box(0, 20, 100, 60)) + bent.drop(1) // 왼쪽 끝은 20px 들리고 오른쪽 끝은 20px 내려앉은 줄
+    val m = UnderlineDetector.bendOffsets(mixed, Box(0, 40, 550, 80), 0.0, 275.0, 0, 550, 0.15)!!
+    assertEquals(0.0, m[50], 1e-9) // 들린 쪽은 옮기지 않는다(양쪽으로 따라가면 −20)
+    assertEquals(20.0, m[549], 1e-9)
     // 키가 줄 높이의 1.3배 넘는 상자(여러 줄을 합친 상자)는 휨을 세지 않는다
     val tall = bent.dropLast(1) + Box(450, 60, 550, 120)
     assertEquals(null, UnderlineDetector.bendOffsets(tall, Box(0, 40, 550, 80), 0.0, 275.0, 0, 550, 0.15))

@@ -125,6 +125,8 @@ object UnderlineDetector {
      * 기준 사진 11장에서 정밀도 90.5% · 비침 오검출 4로 떨어진다(한 단계 문턱 0.28 때 값). 앱에서 부를 때는 반드시 기울기를 넘긴다.
      * [slopes]는 기본값이 없다 — 기울기를 «빠뜨리는» 호출은 컴파일되지 않고, 수평으로 읽으려면 `null`을 적어야 한다(측정 · 테스트만).
      * 앱 경로는 [UnderlinePreselect.select]만 이 함수를 부른다.
+     * [lineWords]가 있으면 [lines]와 같은 순번으로 그 줄 어절 상자를 받아 줄 안 휨을 아래로만 더 따라간다([Params.bendMinRatio] · [bendOffsets]).
+     * null이면 휨 따라가기를 끈다(직선 기울기만 — 측정 · 테스트). 앱 경로는 늘 넘긴다(UnderlinePreselectTest가 소스로 고정).
      */
     fun detect(
         gray: IntArray, width: Int, height: Int, lines: List<Box>, params: Params = Params(),
@@ -285,7 +287,7 @@ object UnderlineDetector {
     /**
      * 남는 휨([Params.bendMinRatio]): 열 [x0, x1)마다 직선 기울기에 더할 세로 이동(px · 0 이상). 휨이 문턱보다 작거나 어절이 3개 미만이면 null.
      * 어절 «위 끝 − 줄 위 끝 − (어절 가운데 − [cx]) × [slope]»의 아래쪽(+) 몫을 어절 가운데 순으로 늘어놓아 이웃 3개 중앙값으로 다듬고
-     * 어절 가운데 사이를 직선으로 잇는다(줄 양 끝 밖은 끝 어절 값). 위 끝을 쓰는 까닭: 밑줄과 합쳐져 아래로 부푼 상자가 있어 아래 끝은 어절마다
+     * (양 끝 어절은 다듬지 않는다 — 휨이 가장 큰 줄 끝을 살리려고) 어절 가운데 사이를 직선으로 잇는다(줄 양 끝 밖은 끝 어절 값). 위 끝을 쓰는 까닭: 밑줄과 합쳐져 아래로 부푼 상자가 있어 아래 끝은 어절마다
      * 흔들린다. 키가 줄 높이의 0.7배 미만(문장부호)이거나 1.3배 넘는(여러 줄을 합친 상자 · 여백 손글씨) 어절은 휨을 세지 않는다.
      */
     fun bendOffsets(words: List<Box>, line: Box, slope: Double, cx: Double, x0: Int, x1: Int, minRatio: Double): DoubleArray? {
