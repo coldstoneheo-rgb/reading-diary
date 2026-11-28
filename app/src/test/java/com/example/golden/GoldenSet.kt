@@ -317,7 +317,7 @@ object GoldenSet {
             UnderlinePreselect.select(gray, w, h, boxes, params).let { it.lines to it.runs }
         } else {
             val l = UnderlinePreselect.clusterLines(boxes, UnderlinePreselect.keptWords(boxes))
-            l to UnderlineDetector.detect(gray, w, h, l.map { it.box }, params, null)
+            l to UnderlineDetector.detect(gray, w, h, l.map { it.box }, params, slopes = null)
         }
         val lines = plines.map { l -> Line(l.box, l.words.map { words[it] }) }
         val match = matchLines(g.page, lines)

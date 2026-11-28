@@ -231,9 +231,56 @@ class UnderlineDetectorTest {
     for (x in 50 until 390) { val y = 95 + (x - 50) / 10; for (t in 0 until 3) img[(y + t) * w + x] = 60 }
     val flat = UnderlineDetector.detect(img, w, h, listOf(line1, line2), legacy, slopes = null).filter { it.lineIndex == 0 }
     assertTrue("flat=$flat", flat.none { it.right >= 380 })
-    val tilted = UnderlineDetector.detect(img, w, h, listOf(line1, line2), legacy, doubleArrayOf(0.1, 0.0))
+    val tilted = UnderlineDetector.detect(img, w, h, listOf(line1, line2), legacy, slopes = doubleArrayOf(0.1, 0.0))
       .filter { it.lineIndex == 0 }
     assertTrue("tilted=$tilted", tilted.any { it.left <= 60 && it.right >= 380 })
+  }
+
+  /**
+   * 줄 안 휨(3번째 빌드 C · 지어낸 합성 견본): 줄 오른쪽 끝 어절만 40px 내려앉은 휜 쪽. 직선 기울기(0.073)는 왼쪽 어절에서 띠를
+   * 16px 위로 끌어올려 그 어절 글자 아랫획을 밑줄로 읽는다(오검출). 어절 위 끝을 따라가면 왼쪽 어절은 켜지지 않고,
+   * 내려앉은 어절 아래의 진짜 밑줄은 그대로 켜진다.
+   */
+  @Test
+  fun curvedLine_bandFollowsEachWord() {
+    val img = canvas()
+    val l1 = listOf(Box(20, 40, 120, 80), Box(130, 40, 230, 80), Box(240, 40, 340, 80), Box(350, 40, 450, 80), Box(460, 80, 560, 120))
+    val l2 = l1.map { Box(it.left, it.top + 100, it.right, it.bottom + 100) }
+    (l1 + l2).forEach { glyphWord(img, it) }
+    fill(img, Box(462, 126, 558, 129), 60) // 내려앉은 어절 아래 밑줄
+    val lines = listOf(Box(20, 40, 560, 80), Box(20, 140, 560, 180))
+    val slopes = doubleArrayOf(UnderlineDetector.lineSlope(l1), UnderlineDetector.lineSlope(l2))
+    assertTrue("slope=${slopes[0]}", slopes[0] > 0.06)
+    val words = l1 + l2
+    val lineOf = List(5) { 0 } + List(5) { 1 }
+    fun lit(p: UnderlineDetector.Params) = UnderlineDetector.underlinedWords(
+      words, lineOf, UnderlineDetector.detect(img, w, h, lines, p, listOf(l1, l2), slopes), p).toList().take(5)
+
+    val straight = lit(UnderlineDetector.Params(bendMinRatio = -1.0))
+    assertTrue("직선 기울기만이면 왼쪽 어절이 켜진다(견본이 고장을 재현하는지): $straight", straight[0])
+    assertEquals(listOf(false, false, false, false, true), lit(UnderlineDetector.Params()))
+  }
+
+  @Test
+  fun bendOffsets_ignoreSmallWiggleAndShortLines() {
+    val line = Box(0, 40, 400, 80)
+    val flat = listOf(Box(0, 40, 100, 80), Box(150, 43, 250, 83), Box(300, 40, 400, 80))
+    assertEquals(null, UnderlineDetector.bendOffsets(flat, line, 0.0, 200.0, 0, 400, 0.15)) // 3px < 0.15H
+    assertEquals(null, UnderlineDetector.bendOffsets(flat.take(2), line, 0.0, 200.0, 0, 400, 0.0)) // 어절 3개 미만
+    assertEquals(null, UnderlineDetector.bendOffsets(flat, line, 0.0, 200.0, 0, 400, -1.0)) // 끔
+    val bent = listOf(Box(0, 40, 100, 80), Box(150, 40, 250, 80), Box(300, 40, 400, 80), Box(450, 60, 550, 100))
+    val o = UnderlineDetector.bendOffsets(bent, Box(0, 40, 550, 80), 0.0, 275.0, 0, 550, 0.15)!!
+    assertEquals(0.0, o[50], 1e-9)
+    assertEquals(20.0, o[549], 1e-9)
+    assertEquals(10.0, o[425], 1e-9) // 어절 가운데(350 · 500) 사이 직선 보간
+    // 위로 들린 줄 끝은 따라가지 않는다(아치형 줄 끝에서 띠가 올라가 밑줄을 놓친 실측 — 아래로만)
+    val mixed = listOf(Box(0, 20, 100, 60)) + bent.drop(1) // 왼쪽 끝은 20px 들리고 오른쪽 끝은 20px 내려앉은 줄
+    val m = UnderlineDetector.bendOffsets(mixed, Box(0, 40, 550, 80), 0.0, 275.0, 0, 550, 0.15)!!
+    assertEquals(0.0, m[50], 1e-9) // 들린 쪽은 옮기지 않는다(양쪽으로 따라가면 −20)
+    assertEquals(20.0, m[549], 1e-9)
+    // 키가 줄 높이의 1.3배 넘는 상자(여러 줄을 합친 상자)는 휨을 세지 않는다
+    val tall = bent.dropLast(1) + Box(450, 60, 550, 120)
+    assertEquals(null, UnderlineDetector.bendOffsets(tall, Box(0, 40, 550, 80), 0.0, 275.0, 0, 550, 0.15))
   }
 
   @Test

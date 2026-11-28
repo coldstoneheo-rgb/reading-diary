@@ -102,7 +102,16 @@ object UnderlineDetector {
         /** 띠 바닥 구역 높이(× H): 구간 가운데 획이 이 구역 안이면(다음 줄에 붙은 밑줄) 둘레로 보지 않는다. */
         val enclosureBottomRatio: Double = 0.12,
         /** 옆변 깊이(× H): 구간 획과 이어진 잉크가 양 끝 구역에서 띠 바닥보다 이만큼 더 아래(다음 줄 안)까지 내려가야 둘레로 본다. */
-        val enclosureDepthRatio: Double = 0.4
+        val enclosureDepthRatio: Double = 0.4,
+        /**
+         * 줄 안 휨 따라가기(3번째 빌드 C · 휜 쪽에서 줄 하나 안의 기울기가 어절마다 다른 것): [detect]에 그 줄 어절 상자(lineWords)를 넘기면,
+         * 어절마다 «위 끝 − 줄 위 끝 − 직선 기울기 몫»(남는 휨)을 구해 **아래쪽(+)만 남기고** 이웃 3어절 중앙값으로 다듬은 뒤, 그 최대가
+         * 이 값(× H) 이상인 줄에서만 띠를 어절 가운데 사이 직선 보간으로 더 내려 읽는다([bendOffsets]). 음수 = 끔(직선 기울기만 — 수리 전).
+         * 잰 값(2026-11-29 · 앱 해상도 · 앱 어절 판정 맞음/오검출/놓침): 기준 11장 221/1/50 그대로 · 사용자 u01 6/5/0 그대로 · 틀 6/8/0 → 6/5/0 ·
+         * 사용자 u02 17/13/15 → 17/8/15 · 틀 17/20/15 → 17/11/15 · 스캔 입력 두 칸 그대로. 아래로만 옮기는 까닭: 위로도 옮기면
+         * 아치형 줄(가운데가 낮고 양 끝이 들린 줄) 끝에서 띠가 0.3H 올라가 밑줄을 놓쳤다(u01 맞음 6 → 5). 문턱 0.1H는 u01 오검출 +1.
+         */
+        val bendMinRatio: Double = 0.15
     )
 
     /** [lineIndex]번 줄 아래에서 찾은 밑줄 구간(가로 픽셀 [left, right)). */
@@ -116,12 +125,16 @@ object UnderlineDetector {
      * 기준 사진 11장에서 정밀도 90.5% · 비침 오검출 4로 떨어진다(한 단계 문턱 0.28 때 값). 앱에서 부를 때는 반드시 기울기를 넘긴다.
      * [slopes]는 기본값이 없다 — 기울기를 «빠뜨리는» 호출은 컴파일되지 않고, 수평으로 읽으려면 `null`을 적어야 한다(측정 · 테스트만).
      * 앱 경로는 [UnderlinePreselect.select]만 이 함수를 부른다.
+     * [lineWords]가 있으면 [lines]와 같은 순번으로 그 줄 어절 상자를 받아 줄 안 휨을 아래로만 더 따라간다([Params.bendMinRatio] · [bendOffsets]).
+     * null이면 휨 따라가기를 끈다(직선 기울기만 — 측정 · 테스트). 앱 경로는 늘 넘긴다(UnderlinePreselectTest가 소스로 고정).
      */
     fun detect(
-        gray: IntArray, width: Int, height: Int, lines: List<Box>, params: Params = Params(), slopes: DoubleArray?
+        gray: IntArray, width: Int, height: Int, lines: List<Box>, params: Params = Params(),
+        lineWords: List<List<Box>>? = null, slopes: DoubleArray?
     ): List<Run> {
         require(gray.size == width * height) { "gray size" }
         require(slopes == null || slopes.size == lines.size) { "slopes size" }
+        require(lineWords == null || lineWords.size == lines.size) { "lineWords size" }
         val order = lines.indices.sortedBy { lines[it].top }
         val runs = mutableListOf<Run>()
         for ((k, idx) in order.withIndex()) {
@@ -152,15 +165,20 @@ object UnderlineDetector {
             val slope = slopes?.get(idx) ?: 0.0
             val cx = (line.left + line.right) / 2.0
             val smooth = h >= params.smoothMinHeight
-            val colPaper = if (params.localPaperRadiusRatio > 0) localPaper(gray, width, height, x0, x1, y0, y1, slope, cx, (params.localPaperRadiusRatio * h).toInt().coerceAtLeast(1), params.localPaperQuantile) else null
+            val bend = lineWords?.get(idx)?.let { bendOffsets(it, line, slope, cx, x0, x1, params.bendMinRatio) }
+            // 열마다 띠를 옮기는 양(px): 직선 기울기 + (휜 줄이면) 남는 휨. 반올림은 짝수 쪽 — 측정 포트와 같은 값.
+            val offs = IntArray(x1 - x0) { i ->
+                val x = x0 + i
+                if (slope == 0.0 && bend == null) 0 else Math.rint((x - cx) * slope + (bend?.get(i) ?: 0.0)).toInt()
+            }
+            val colPaper = if (params.localPaperRadiusRatio > 0) localPaper(gray, width, height, x0, x1, y0, y1, offs, (params.localPaperRadiusRatio * h).toInt().coerceAtLeast(1), params.localPaperQuantile) else null
             val dark = BooleanArray(x1 - x0)
             val seed = BooleanArray(x1 - x0)
             val minY = IntArray(x1 - x0)
             // 띠 안 한 점의 값(기울기를 따라 옮긴 행 · 세로 3픽셀 평균은 줄 높이 ≥ smoothMinHeight일 때만 — 종이 결·잡티 한 점을 획으로
             // 잡지 않는다). 사진 밖으로 옮겨지면 종이(255)로 본다. 기운 줄: 반올림은 짝수 쪽 — 측정 포트와 같은 값.
             fun value(x: Int, y: Int): Double {
-                val off = if (slope == 0.0) 0 else Math.rint((x - cx) * slope).toInt()
-                val yy = y + off
+                val yy = y + offs[x - x0]
                 return if (yy < 1 || yy > height - 2) 255.0
                 else if (!smooth) gray[yy * width + x].toDouble()
                 else (gray[(yy - 1) * width + x] + gray[yy * width + x] + gray[(yy + 1) * width + x]) / 3.0
@@ -266,6 +284,38 @@ object UnderlineDetector {
         return if (kotlin.math.abs(s) < maxAbs) s else 0.0
     }
 
+    /**
+     * 남는 휨([Params.bendMinRatio]): 열 [x0, x1)마다 직선 기울기에 더할 세로 이동(px · 0 이상). 휨이 문턱보다 작거나 어절이 3개 미만이면 null.
+     * 어절 «위 끝 − 줄 위 끝 − (어절 가운데 − [cx]) × [slope]»의 아래쪽(+) 몫을 어절 가운데 순으로 늘어놓아 이웃 3개 중앙값으로 다듬고
+     * (양 끝 어절은 다듬지 않는다 — 휨이 가장 큰 줄 끝을 살리려고) 어절 가운데 사이를 직선으로 잇는다(줄 양 끝 밖은 끝 어절 값). 위 끝을 쓰는 까닭: 밑줄과 합쳐져 아래로 부푼 상자가 있어 아래 끝은 어절마다
+     * 흔들린다. 키가 줄 높이의 0.7배 미만(문장부호)이거나 1.3배 넘는(여러 줄을 합친 상자 · 여백 손글씨) 어절은 휨을 세지 않는다.
+     */
+    fun bendOffsets(words: List<Box>, line: Box, slope: Double, cx: Double, x0: Int, x1: Int, minRatio: Double): DoubleArray? {
+        val h = line.height
+        if (minRatio < 0 || h <= 0) return null
+        val ws = words.filter { it.height >= 0.7 * h && it.height <= 1.3 * h }.sortedBy { it.left + it.right }
+        if (ws.size < 3) return null
+        val xs = ws.map { (it.left + it.right) / 2.0 }
+        val raw = ws.map { maxOf(0.0, (it.top - line.top) - (((it.left + it.right) / 2.0) - cx) * slope) }
+        val r = raw.indices.map { i ->
+            if (i == 0 || i == raw.lastIndex) raw[i] else listOf(raw[i - 1], raw[i], raw[i + 1]).sorted()[1]
+        }
+        if (r.max() < minRatio * h) return null
+        return DoubleArray(x1 - x0) { k ->
+            val x = (x0 + k).toDouble()
+            when {
+                x <= xs.first() -> r.first()
+                x >= xs.last() -> r.last()
+                else -> {
+                    var j = 0
+                    while (xs[j + 1] < x) j++
+                    val t = if (xs[j + 1] == xs[j]) 0.0 else (x - xs[j]) / (xs[j + 1] - xs[j])
+                    r[j] + t * (r[j + 1] - r[j])
+                }
+            }
+        }
+    }
+
     /** [words]의 각 상자가 같은 줄([wordLine])의 밑줄 구간과 [Params.wordCoverage] 이상 겹치는지. */
     fun underlinedWords(words: List<Box>, wordLine: List<Int>, runs: List<Run>, params: Params = Params()): BooleanArray {
         require(words.size == wordLine.size)
@@ -327,12 +377,12 @@ object UnderlineDetector {
      * 열별 종이 밝기([Params.localPaperRadiusRatio]): 열마다 띠 안(기울기를 따라 옮긴 행) 세로 [q] 분위 → 가로 ±[radius] 열의 중앙값.
      * 사진 밖으로 옮겨진 행은 건너뛴다(값이 하나도 없으면 255).
      */
-    private fun localPaper(gray: IntArray, width: Int, height: Int, x0: Int, x1: Int, y0: Int, y1: Int, slope: Double, cx: Double, radius: Int, q: Double): IntArray {
+    private fun localPaper(gray: IntArray, width: Int, height: Int, x0: Int, x1: Int, y0: Int, y1: Int, offs: IntArray, radius: Int, q: Double): IntArray {
         require(q in 0.0..1.0) { "localPaperQuantile" }
         val col = IntArray(x1 - x0)
         val buf = IntArray(maxOf(1, y1 - y0))
         for (x in x0 until x1) {
-            val off = if (slope == 0.0) 0 else Math.rint((x - cx) * slope).toInt()
+            val off = offs[x - x0]
             var n = 0
             for (y in y0 until y1) {
                 val yy = y + off
