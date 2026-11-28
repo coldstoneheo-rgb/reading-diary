@@ -179,6 +179,8 @@ class UnderlinePreselectTest {
     val calls = Regex("""UnderlineDetector\.detect\(([^)]*)\)""").findAll(src).map { it.groupValues[1] }.toList()
     assertEquals(1, calls.size)
     assertTrue("call=${calls.single()}", calls.single().trim().endsWith("slopes") && !calls.single().contains("null"))
+    // ④ 줄 안 휨 따라가기(3번째 빌드 C): 앱 경로는 줄마다 그 줄 어절 상자(lineWords)를 넘긴다 — 빠뜨려도 컴파일되므로(기본값 null) 소스로 고정.
+    assertTrue("call=${calls.single()}", Regex("""\.words\.map\s*\{\s*words\[it]\s*}""").containsMatchIn(calls.single()))
   }
 
   @Test

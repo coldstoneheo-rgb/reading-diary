@@ -51,7 +51,7 @@ object UnderlinePreselect {
     ): Result {
         val lines = clusterLines(words, keptWords(words))
         val slopes = DoubleArray(lines.size) { i -> UnderlineDetector.lineSlope(lines[i].words.map { words[it] }) }
-        val runs = UnderlineDetector.detect(gray, width, height, lines.map { it.box }, params, slopes)
+        val runs = UnderlineDetector.detect(gray, width, height, lines.map { it.box }, params, lines.map { l -> l.words.map { words[it] } }, slopes)
         val selected = BooleanArray(words.size)
         for ((li, line) in lines.withIndex()) {
             val lineRuns = runs.filter { it.lineIndex == li }
