@@ -68,6 +68,13 @@ android {
     debug {
       signingConfig = signingConfigs.getByName("debugConfig")
     }
+    // 4번째 빌드 ② 측정 전용(2026-11-29): 디버그와 같은 코드(src/debug 개발 도구 포함)를 Play 설치본 옆에 깔리게 패키지 접미사를 붙인다.
+    // 이름은 src/scanMeasure/res의 «문장서랍 스캔». Play에 올리지 않는다.
+    create("scanMeasure") {
+      initWith(getByName("debug"))
+      applicationIdSuffix = ".scan"
+      matchingFallbacks += listOf("debug")
+    }
   }
   // 측정 빌드는 release와 같은 코드여야 한다(상자 덤프 빈 껍데기 = src/release).
   sourceSets {
@@ -77,6 +84,8 @@ android {
     getByName("releaseR8Check").kotlin.srcDir("src/release/java")
     getByName("r8Debug").java.srcDir("src/release/java")
     getByName("r8Debug").kotlin.srcDir("src/release/java")
+    getByName("scanMeasure").java.srcDir("src/debug/java")
+    getByName("scanMeasure").kotlin.srcDir("src/debug/java")
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
@@ -162,5 +171,6 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.tooling)
   // 4번째 빌드 ② 측정 전용(디버그 빌드에만): Play 서비스 문서 스캐너로 같은 쪽 1장을 찍어 다운로드 폴더에 둔다. 릴리스 · r8Debug에는 없다.
   debugImplementation(libs.play.services.mlkit.document.scanner)
+  "scanMeasureImplementation"(libs.play.services.mlkit.document.scanner)
   "ksp"(libs.androidx.room.compiler)
 }
