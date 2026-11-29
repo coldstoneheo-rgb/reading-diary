@@ -145,6 +145,13 @@ object GoldenMeasure {
             val cells = enclosure.map { (it.second.candidateScore[n] ?: (0 to 0)) to it.second.truthCount }
             sb.append("| $n | ${cells.joinToString(" | ") { (s, tc) -> "${s.first}/$tc · 오${s.second}" }} | ${cells.sumOf { it.first.first }}/${cells.sumOf { it.second }} · 오${cells.sumOf { it.first.second }} |\n")
         }
+        if (enclosure.none { it.second.stages.isNotEmpty() }) return
+        sb.append("\n후보 진단(기본값에서 놓친 둘레 어절의 엔진 조각마다) — 상자 높이 · 상자 안 열의 가장 긴 세로 잉크 줄기 ×H · 그 줄기가 상자 위 · 아래로 벗어난 길이 ×H(기둥 조건 = 둘 다 ≥ 0.2H):\n\n")
+        sb.append("| 자료 | 정답 | 상자 높이 | 기둥 수 | 세로 줄기 | 위로 | 아래로 | ${EnclosureStages.CAND_DIAG.joinToString(" | ")} |\n|---|---|---|---|---|---|---|${EnclosureStages.CAND_DIAG.joinToString("") { "---|" }}\n")
+        for ((id, r) in enclosure) {
+            val order = r.stages.map { it.first }.distinct()
+            for ((tok, row) in r.stages) sb.append("| $id | T${order.indexOf(tok) + 1} | ${f2(row.boxHH)} | ${row.pillarCount} | ${f2(row.colRunH)} | ${f2(row.colAboveH)} | ${f2(row.colBelowH)} | ${EnclosureStages.CAND_DIAG.joinToString(" | ") { row.cand[it]?.name ?: "—" }} |\n")
+        }
     }
 
     fun run(dir: File, spikeOut: File? = null): Report {

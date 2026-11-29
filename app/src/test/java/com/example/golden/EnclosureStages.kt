@@ -66,7 +66,34 @@ object EnclosureStages {
     data class Row(
         val rawRunH: Double, val erasedRunH: Double, val runOverWord: Double, val runFrom: Double, val runTo: Double,
         val centerHit: Boolean, val base: EnclosureDetector.Probe, val relaxed: Map<String, EnclosureDetector.Probe>,
+        /** 후보 진단: 어절 상자 높이 ×H · 찾은 기둥 수(어두움 0.35) · 상자 안 열에서 가장 긴 세로 잉크(±0.1H) 길이 ×H와 그 줄기가 상자 위 · 아래로 벗어난 길이 ×H. */
+        val boxHH: Double = 0.0, val pillarCount: Int = 0, val colRunH: Double = 0.0, val colAboveH: Double = 0.0, val colBelowH: Double = 0.0,
+        /** 후보 행 이름 → 판정(어두움 0.35 · 0.25의 ① · ②). */
+        val cand: Map<String, EnclosureDetector.Probe> = emptyMap(),
     )
+
+    /** 진단 표에 싣는 후보 행. */
+    val CAND_DIAG: List<String> = listOf("① · 어두움 0.35", "② · 어두움 0.35", "① · 어두움 0.25", "② · 어두움 0.25")
+
+    /** 상자 안 열마다 ±0.1H 안 잉크가 이어진 세로 줄기(상자 위아래 0.8H까지) 가운데 가장 긴 것 — (길이, 시작 y, 끝 y). */
+    private fun longestColumn(full: Win, b: Box, h: Int, p: EnclosureDetector.Params): Triple<Int, Int, Int> {
+        val tol = maxOf(1, (0.1 * h).toInt())
+        val band = (p.bandRatio * h).toInt().coerceAtLeast(1)
+        val y0 = maxOf(full.t, b.top - band); val y1 = minOf(full.t + full.h, b.bottom + band)
+        var best = Triple(0, 0, 0)
+        for (x in maxOf(full.l, b.left) until minOf(full.l + full.w, b.right)) {
+            var start = -1
+            for (y in y0..y1) {
+                val ok = y < y1 && (maxOf(full.l, x - tol)..minOf(full.l + full.w - 1, x + tol)).any { xx -> full.ink[(y - full.t) * full.w + (xx - full.l)] }
+                if (ok && start < 0) start = y
+                if (!ok && start >= 0) {
+                    if (y - start > best.first && start < b.bottom && y > b.top) best = Triple(y - start, start, y)
+                    start = -1
+                }
+            }
+        }
+        return best
+    }
 
     /** [otherLine] = 윗줄 · 아랫줄 어절 상자의 지운 안쪽(후보 ②가 구멍이 이웃 줄로 번졌는지 본다). */
     private class Win(val l: Int, val t: Int, val w: Int, val h: Int, val raw: BooleanArray, val ink: BooleanArray, val otherLine: BooleanArray)
@@ -304,6 +331,17 @@ object EnclosureStages {
             centerHit = er.first > 0 && er.second < sx1 && er.third > sx0,
             base = probeWith(gray, width, height, words, i, h, k),
             relaxed = RELAX.associate { (name, kk) -> name to probeWith(gray, width, height, words, i, h, kk) },
-        )
+        ).let { row ->
+            val full = window(gray, width, height, words, i, h, k.copy(eraseOwn = false)) ?: return row
+            val col = longestColumn(full, b, h, p)
+            row.copy(
+                boxHH = b.height.toDouble() / h,
+                pillarCount = pillars(full, b, h).size,
+                colRunH = col.first.toDouble() / h,
+                colAboveH = (b.top - col.second).toDouble() / h,
+                colBelowH = (col.third - b.bottom).toDouble() / h,
+                cand = CANDIDATES.filter { it.first in CAND_DIAG }.associate { (n, kk) -> n to probeWith(gray, width, height, words, i, h, kk) },
+            )
+        }
     }
 }

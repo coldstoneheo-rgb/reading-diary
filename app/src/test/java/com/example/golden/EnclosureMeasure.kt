@@ -123,6 +123,14 @@ object EnclosureMeasure {
         }
         val relax = EnclosureStages.RELAX.associate { (name, k) -> name to score(k) }
         val candidates = EnclosureStages.CANDIDATES.associate { (name, k) -> name to score(k) }
+        // 후보 ② 오검출 꼴 보기(레포 밖 폴더만): 정답에 걸리지 않은 켠 엔진 어절의 잉크 창(자기 상자 지움 그림 · 글 0) — `<자료 id>.cand.<행 번호>.<엔진 어절 순번>.png`
+        if (diagOut != null) for ((ci, nk) in EnclosureStages.CANDIDATES.withIndex()) {
+            if (!nk.second.hole) continue
+            for (j in boxes.indices) {
+                if (j in truthEngine || EnclosureStages.probeWith(gray, w, h, boxes, j, lineH[j], nk.second) != EnclosureDetector.Probe.ENCLOSED) continue
+                drawWindow(gray, w, h, boxes, j, lineH[j], nk.second.p, File(diagOut, "${g.id}.cand.$ci.$j.png"))
+            }
+        }
         return Result((predicted intersect t).size, (predicted - t).size, missed.size, lit.count { it }, why, stages, control, relax, candidates, t.size)
     }
 
