@@ -18,6 +18,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,6 +32,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ReadingViewModelOcrTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   private val dispatcher = StandardTestDispatcher()
 
@@ -47,7 +49,7 @@ class ReadingViewModelOcrTest {
     precise: TextExtractor = FakeExtractor(OcrOutcome.Text("precise")),
     keyPresent: Boolean = false
   ): ReadingViewModel =
-    ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), extractor, precise) { keyPresent }
+    viewModels.keep(ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), extractor, precise) { keyPresent })
 
   @Test
   fun preciseAnalysis_withKeyAndConsent_callsPreciseExtractorOnly_andKeepsDefaultStateIdle() = runTest(dispatcher) {

@@ -20,6 +20,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,6 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
 class ReadingViewModelPreselectTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   private val dispatcher = StandardTestDispatcher()
 
@@ -48,7 +50,7 @@ class ReadingViewModelPreselectTest {
   }
 
   private fun viewModel(extractor: TextExtractor, precise: TextExtractor = extractor, keyPresent: Boolean = false): ReadingViewModel =
-    ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), extractor, precise) { keyPresent }
+    viewModels.keep(ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), extractor, precise) { keyPresent })
 
   /** 화면이 실제로 쓰는 URI 경로용: 같은 쪽 그림을 PNG(무손실)로 저장. */
   private fun pageUri(name: String): android.net.Uri {

@@ -35,6 +35,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class OcrDiaryEditSaveTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -54,7 +55,7 @@ class OcrDiaryEditSaveTest {
       val d = db.diaryDao().insert(Diary(bookId = b, page = 10, selectedText = "고치기 전 문장", notes = "메모")).toInt()
       b to d
     }
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false })
 
     composeTestRule.setContent { MyApplicationTheme { OcrDiaryScreen(viewModel = vm, bookId = bookId, diaryId = diaryId) } }
     composeTestRule.waitUntil(10_000) {

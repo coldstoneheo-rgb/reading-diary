@@ -36,6 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 class ExtractedTextEditorSizeTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -52,7 +53,7 @@ class ExtractedTextEditorSizeTest {
       val b = db.bookDao().insert(Book(title = "견본", author = "", totalPages = 100, bookcaseId = caseId, status = "READING", startDate = "2026-11-27")).toInt()
       b to db.diaryDao().insert(Diary(bookId = b, page = 1, selectedText = text, notes = "", createdAt = 1_700_000_000_000L)).toInt()
     }
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.setContent { MyApplicationTheme { OcrDiaryScreen(viewModel = vm, bookId = bookId, diaryId = diaryId) } }
     composeTestRule.waitUntil(10_000) {
       composeTestRule.onAllNodesWithTag("diary_extracted_text_input").fetchSemanticsNodes()

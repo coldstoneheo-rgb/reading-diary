@@ -44,6 +44,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class OcrNewPhotoResetTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -78,7 +79,7 @@ class OcrNewPhotoResetTest {
 
   @Test
   fun pickingANewPhoto_resetsFlipAndCropFrame() {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
         MyApplicationTheme { OcrDiaryScreen(viewModel = vm, bookId = bookId, diaryId = null) }
@@ -112,7 +113,7 @@ class OcrNewPhotoResetTest {
   /** 실패 안내는 버튼 아래에 남되, 아직 읽지 않은 새 사진 아래에 앞 사진의 실패가 남아 있으면 안 된다. */
   @Test
   fun ocrFailure_staysUnderTheButton_andIsClearedByANewPhoto() {
-    val vm = ReadingViewModel(app, FailingExtractor, FailingExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, FailingExtractor, FailingExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
         MyApplicationTheme { OcrDiaryScreen(viewModel = vm, bookId = bookId, diaryId = null) }

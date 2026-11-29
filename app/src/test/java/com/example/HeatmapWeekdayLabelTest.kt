@@ -26,6 +26,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 class HeatmapWeekdayLabelTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -35,7 +36,7 @@ class HeatmapWeekdayLabelTest {
 
   @Test
   fun weekdayLabels_sitOnTheMiddleOfRows_1_3_5_7() {
-    val vm = ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.setContent { MyApplicationTheme { StatisticsScreen(vm) } }
     composeTestRule.waitForIdle()
     val density = ApplicationProvider.getApplicationContext<Application>().resources.displayMetrics.density

@@ -67,6 +67,7 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 class CropStepDensityTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -116,7 +117,7 @@ class CropStepDensityTest {
       val caseId = db.bookcaseDao().insert(Bookcase(name = "견본 책장")).toInt()
       db.bookDao().insert(Book(title = "지어낸 책", author = "지은이", totalPages = 320, currentPage = 96, bookcaseId = caseId, status = "READING", startDate = "2026-11-20 09:00")).toInt()
     }
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     val uri = pagePhoto(photo.first, photo.second)
     val registryOwner = object : ActivityResultRegistryOwner {
       override val activityResultRegistry = object : ActivityResultRegistry() {

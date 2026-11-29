@@ -49,6 +49,7 @@ import java.util.TimeZone
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp")
 class ReadingStartTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -146,7 +147,7 @@ class ReadingStartTest {
   private fun stored(id: Int) = runBlocking { db.bookDao().getBookByIdOneShot(id)!! }
 
   private fun detail(id: Int): ReadingViewModel {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.runOnUiThread { vm.navigateTo(Screen.BookDetail(id)) }
     composeTestRule.setContent { MyApplicationTheme { BookDetailScreen(viewModel = vm) } }
     pump { has("reading_start_text") }
@@ -215,7 +216,7 @@ class ReadingStartTest {
   /** critic #96 중요 1 · 2: 책장 이동 · 제목 고치기만으로 시작이 일어나지 않고, «읽을 책»으로 되돌리면 상세도 시작 전이다. */
   @Test
   fun editingWithoutStarting_neverInventsAStart_andRevertingToToReadClearsIt() {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     fun save(b: Book, status: String, page: Int = b.currentPage) {
       var done = false
       vm.saveBook(id = b.id, title = b.title, author = b.author, totalPages = b.totalPages, currentPage = page, coverUrl = b.coverUrl, bookcaseId = caseId, status = status) { done = true }
@@ -250,7 +251,7 @@ class ReadingStartTest {
   fun editForm_blocksToRead_forABookWithRecords() {
     val id = runBlocking { db.bookDao().insert(book(status = "READING", page = 50, start = "2026-11-20 09:00")).toInt() }
     runBlocking { db.diaryDao().insert(Diary(bookId = id, page = 10, selectedText = "글", notes = "", createdAt = 1L)) }
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.setContent { MyApplicationTheme { com.example.ui.screens.AddEditBookScreen(viewModel = vm, bookId = id, startWithSearch = false) } }
     pump { vm.diaries.value.any { it.bookId == id } && vm.books.value.any { it.id == id } }
     composeTestRule.onNodeWithTag("status_selector").performScrollTo().performClick()
@@ -262,7 +263,7 @@ class ReadingStartTest {
   @Test
   fun editForm_allowsToRead_forABookWithoutRecords() {
     val id = runBlocking { db.bookDao().insert(book(status = "READING", page = 5, start = "2026-11-20 09:00")).toInt() }
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.setContent { MyApplicationTheme { com.example.ui.screens.AddEditBookScreen(viewModel = vm, bookId = id, startWithSearch = false) } }
     pump { vm.books.value.any { it.id == id } }
     composeTestRule.onNodeWithTag("status_selector").performScrollTo().performClick()
@@ -273,7 +274,7 @@ class ReadingStartTest {
   /** «읽고 있는 책»으로 등록 · 고쳐 저장 = 지금 시작. 시작 시각이 빈 채로 진척도 · 기록이 열리는 새 책이 생기지 않는다. */
   @Test
   fun savingAsReading_recordsTheStartNow_forNewAndEditedBooks() {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     val before = System.currentTimeMillis()
     var done = false
     vm.saveBook(title = "읽는 중 등록", author = "", totalPages = 100, currentPage = 0, coverUrl = "", bookcaseId = caseId, status = "READING") { done = true }
