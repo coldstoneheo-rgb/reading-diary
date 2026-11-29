@@ -2,6 +2,9 @@ package com.example.golden
 
 import com.example.data.ocr.EnclosureDetector
 import com.example.data.ocr.UnderlinePreselect
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
 
 /**
  * 둘레 규칙([EnclosureDetector] — 4번째 빌드 ① · 앱 미연결) 측정. 정답 = 정답 파일의 주석 `#mark <줄> box|circle <조각>`
@@ -12,6 +15,20 @@ object EnclosureMeasure {
 
     /** [missWhy] = 놓친 둘레 정답 어절이 걸린 엔진 어절의 떨어진 까닭 수([EnclosureDetector.Probe] 이름 → 수). */
     data class Result(val tp: Int, val fp: Int, val fn: Int, val lit: Int, val missWhy: Map<String, Int> = emptyMap())
+
+    /** 다듬기 변형(측정 표에 나란히). 첫 행 = 지금 기본값. */
+    val VARIANTS: List<Pair<String, EnclosureDetector.Params>> = EnclosureDetector.Params().let { d ->
+        listOf(
+            "지금 기본값" to d,
+            "윗줄 · 아랫줄 지우기 0.45H" to d.copy(otherLineShrinkRatio = 0.45),
+            "윗줄 · 아랫줄 안 지움" to d.copy(otherLineShrinkRatio = 1.0),
+            "위 · 아래 띠 가로 80%" to d.copy(sideSpan = 0.8),
+            "어두움 0.25" to d.copy(darkRatio = 0.25),
+            "안 지움 + 띠 80%" to d.copy(otherLineShrinkRatio = 1.0, sideSpan = 0.8),
+            "안 지움 + 띠 80% + 어두움 0.25" to d.copy(otherLineShrinkRatio = 1.0, sideSpan = 0.8, darkRatio = 0.25),
+            "지우기 0.45H + 띠 80% + 어두움 0.25" to d.copy(otherLineShrinkRatio = 0.45, sideSpan = 0.8, darkRatio = 0.25),
+        )
+    }
 
     /** `#mark` 주석의 둘레 어절(줄 번호 1부터 · 어절 번호 0부터). 물결선(wavy) 등 다른 종류는 뺀다. */
     fun truth(g: GoldenSet.Golden, goldenText: String): Set<Pair<Int, Int>> {
@@ -27,13 +44,20 @@ object EnclosureMeasure {
         return out
     }
 
-    fun run(g: GoldenSet.Golden, goldenText: String, gray: IntArray, w: Int, h: Int, tsv: String): Result {
+    /**
+     * [diagOut]이 있으면(레포 밖 폴더만) 놓친 둘레 어절마다 잉크 창 그림을 쓴다: 검정 = 잉크 · 연회색 = 지운 어절 안쪽 · 흰색 = 종이 ·
+     * 빨강 테 = 그 어절 상자. 파일 이름 = `<자료 id>.encl.<엔진 어절 순번>.png`(글 0).
+     */
+    fun run(
+        g: GoldenSet.Golden, goldenText: String, gray: IntArray, w: Int, h: Int, tsv: String,
+        params: EnclosureDetector.Params = EnclosureDetector.Params(), diagOut: File? = null
+    ): Result {
         val words = GoldenSet.readWords(tsv, minConf = Double.NEGATIVE_INFINITY, filterHeight = false)
         val boxes = words.map { it.box }
         val lines = UnderlinePreselect.clusterLines(boxes, UnderlinePreselect.keptWords(boxes))
         val lineH = IntArray(boxes.size) { 0 }
         for (l in lines) for (wi in l.words) lineH[wi] = l.box.height
-        val lit = EnclosureDetector.enclosed(gray, w, h, boxes, lineH.toList())
+        val lit = EnclosureDetector.enclosed(gray, w, h, boxes, lineH.toList(), params)
         val glines = lines.map { l -> GoldenSet.Line(l.box, l.words.map { words[it] }) }
         val match = GoldenSet.matchLines(g.page, glines)
         val predicted = mutableSetOf<Pair<Int, Int>>()
@@ -54,10 +78,31 @@ object EnclosureMeasure {
                 val one = BooleanArray(eng.size).also { it[e] = true }.toList()
                 val hit = AppWordMeasure.align(gold, eng.map { words[it].text }, one).tokens.any { (i + 1) to it in missed }
                 if (!hit) continue
-                val p = EnclosureDetector.probe(gray, w, h, boxes, eng[e], lineH[eng[e]])
+                val p = EnclosureDetector.probe(gray, w, h, boxes, eng[e], lineH[eng[e]], params)
                 why[p.name] = (why[p.name] ?: 0) + 1
+                if (diagOut != null) drawWindow(gray, w, h, boxes, eng[e], lineH[eng[e]], params, File(diagOut, "${g.id}.encl.${eng[e]}.png"))
             }
         }
         return Result((predicted intersect t).size, (predicted - t).size, missed.size, lit.count { it }, why)
+    }
+
+    private fun drawWindow(gray: IntArray, w: Int, h: Int, boxes: List<com.example.data.ocr.UnderlineDetector.Box>, i: Int, lh: Int, p: EnclosureDetector.Params, out: File) {
+        val win = EnclosureDetector.inkWindow(gray, w, h, boxes, i, lh, p) ?: return
+        val img = BufferedImage(win.w, win.h, BufferedImage.TYPE_INT_RGB)
+        for (k in win.ink.indices) {
+            val c = when { win.ink[k] -> 0x000000; win.erased[k] -> 0xD0D0D0; else -> 0xFFFFFF }
+            img.setRGB(k % win.w, k / win.w, c)
+        }
+        val b = boxes[i]
+        for (x in b.left until b.right) for (y in listOf(b.top, b.bottom - 1)) {
+            val xx = x - win.left; val yy = y - win.top
+            if (xx in 0 until win.w && yy in 0 until win.h) img.setRGB(xx, yy, 0xFF0000)
+        }
+        for (y in b.top until b.bottom) for (x in listOf(b.left, b.right - 1)) {
+            val xx = x - win.left; val yy = y - win.top
+            if (xx in 0 until win.w && yy in 0 until win.h) img.setRGB(xx, yy, 0xFF0000)
+        }
+        out.parentFile?.mkdirs()
+        ImageIO.write(img, "png", out)
     }
 }

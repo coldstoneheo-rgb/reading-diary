@@ -124,6 +124,7 @@ object GoldenMeasure {
         val goldens = files.map { GoldenSet.parse(it.name.removeSuffix(".golden.txt"), it.readText()) }
         val goldenTexts = files.associate { it.name.removeSuffix(".golden.txt") to it.readText() }
         val enclosure = mutableListOf<Pair<String, EnclosureMeasure.Result>>()
+        val enclosureVariants = EnclosureMeasure.VARIANTS.associate { it.first to mutableListOf<EnclosureMeasure.Result>() }
         val engines = File(dir, "outputs").listFiles { f -> f.isDirectory }?.sortedBy { it.name }.orEmpty()
         var rows = 0
         for (g in goldens) for (e in engines) for (t in TARGETS) {
@@ -246,7 +247,8 @@ object GoldenMeasure {
                     for ((name, p) in APP_WORD_PARAMS) {
                         paramTallies.getOrPut(name) { WordTally() }.add(id, AppWordMeasure.run(g, sg, sw, sh, stsv, p))
                     }
-                    enclosure += id to EnclosureMeasure.run(g, goldenTexts.getValue(g.id), sg, sw, sh, stsv)
+                    enclosure += id to EnclosureMeasure.run(g, goldenTexts.getValue(g.id), sg, sw, sh, stsv, diagOut = spikeOut?.let { File(it, "enclosure") })
+                    for ((name, p) in EnclosureMeasure.VARIANTS) enclosureVariants.getValue(name) += EnclosureMeasure.run(g, goldenTexts.getValue(g.id), sg, sw, sh, stsv, p)
                     for (flt in AppWordMeasure.FILTERS) {
                         val aw = AppWordMeasure.run(g, sg, sw, sh, stsv, filter = flt)
                         wordTallies.getOrPut("앱 해상도(근사) · ${flt.name}") { WordTally() }.add(id, aw)
@@ -311,6 +313,11 @@ object GoldenMeasure {
             sb.append("| 자료 | 맞음/오검출/놓침 | 켠 엔진 어절 전체 | 놓친 어절의 떨어진 까닭 |\n|---|---|---|---|\n")
             for ((id, r) in enclosure) sb.append("| $id | ${r.tp}/${r.fp}/${r.fn} | ${r.lit} | ${r.missWhy.entries.joinToString(" · ") { "${it.key} ${it.value}" }.ifEmpty { "—" }} |\n")
             sb.append("| 합계 | ${enclosure.sumOf { it.second.tp }}/${enclosure.sumOf { it.second.fp }}/${enclosure.sumOf { it.second.fn }} | ${enclosure.sumOf { it.second.lit }} | |\n")
+            sb.append("\n### 둘레 다듬기 변형(이 묶음 합계)\n\n| 변형 | 맞음/오검출/놓침 | 켠 엔진 어절 전체 | 놓친 까닭 |\n|---|---|---|---|\n")
+            for ((name, rs) in enclosureVariants) {
+                val why = rs.flatMap { it.missWhy.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.sum() }
+                sb.append("| $name | ${rs.sumOf { it.tp }}/${rs.sumOf { it.fp }}/${rs.sumOf { it.fn }} | ${rs.sumOf { it.lit }} | ${why.entries.joinToString(" · ") { "${it.key} ${it.value}" }.ifEmpty { "—" }} |\n")
+            }
         }
         sb.append("\n«⚠» 행은 수치가 없고 합계에서 빠진다 — 합계 분모는 «⚠» 없는 행의 맞음+오검출 · 맞음+미검출만 더한다(뺀 장 수를 합계 옆에 적는다).\n")
         sb.append("\n어절별 상세 = 같은 폴더 `_results/details.md`(레포 밖에만).\n")

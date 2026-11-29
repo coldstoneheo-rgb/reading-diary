@@ -52,16 +52,20 @@ object EnclosureDetector {
     /** 어절 하나의 판정과 떨어진 까닭(측정 · 진단용 — 좌표 · 글 없음). */
     enum class Probe { ENCLOSED, NO_CONTRAST, NO_BOTTOM, NO_TOP, NO_SIDES, TOO_BIG }
 
-    fun probe(gray: IntArray, width: Int, height: Int, words: List<Box>, i: Int, h: Int, p: Params = Params()): Probe {
+    /** 어절 하나 둘레 창의 잉크 판정(펜 표시 후보 · 어절 안쪽은 지움). 창 좌상단 ([left], [top]) · 크기 [w]×[h] · 행 우선. 진단 그림에도 쓴다. */
+    class InkWindow(val left: Int, val top: Int, val w: Int, val h: Int, val ink: BooleanArray, val erased: BooleanArray)
+
+    /** [probe]가 보는 창. 대비가 모자라거나 창이 없으면 null. */
+    fun inkWindow(gray: IntArray, width: Int, height: Int, words: List<Box>, i: Int, h: Int, p: Params = Params()): InkWindow? {
         val b = words[i]
-        if (h <= 0 || b.width <= 0 || b.height <= 0) return Probe.NO_CONTRAST
+        if (h <= 0 || b.width <= 0 || b.height <= 0) return null
         val wx = (p.windowXRatio * h).toInt()
         val wy = (p.windowYRatio * h).toInt()
         val l = maxOf(0, b.left - wx)
         val t = maxOf(0, b.top - wy)
         val r = minOf(width, b.right + wx)
         val bt = minOf(height, b.bottom + wy)
-        if (r - l < 3 || bt - t < 3) return Probe.NO_CONTRAST
+        if (r - l < 3 || bt - t < 3) return null
         val ww = r - l
         val wh = bt - t
 
@@ -69,10 +73,10 @@ object EnclosureDetector {
         val paper = windowVals.copyOf().also { it.sort() }[((windowVals.size - 1) * 0.75).toInt()]
         val inkVals = ArrayList<Int>()
         for (y in b.top.coerceIn(0, height) until b.bottom.coerceIn(0, height)) for (x in b.left.coerceIn(0, width) until b.right.coerceIn(0, width)) inkVals += gray[y * width + x]
-        if (inkVals.isEmpty()) return Probe.NO_CONTRAST
+        if (inkVals.isEmpty()) return null
         inkVals.sort()
         val delta = paper - inkVals[((inkVals.size - 1) * 0.02).toInt()]
-        if (delta < p.minDelta) return Probe.NO_CONTRAST
+        if (delta < p.minDelta) return null
 
         val edge = (p.edgeRatio * h).toInt()
         // 창 안에 걸친 어절 상자들의 «지울 안쪽»(가장자리 edge만큼 줄인 상자)
@@ -87,12 +91,24 @@ object EnclosureDetector {
             }
             .filter { it.width > 0 && it.height > 0 }
         val ink = BooleanArray(ww * wh)
+        val erased = BooleanArray(ww * wh)
         for (k in ink.indices) {
             val x = l + k % ww
             val y = t + k / ww
-            if (holes.any { x >= it.left && x < it.right && y >= it.top && y < it.bottom }) continue
+            if (holes.any { x >= it.left && x < it.right && y >= it.top && y < it.bottom }) { erased[k] = true; continue }
             ink[k] = (paper - windowVals[k]).toDouble() / delta >= p.darkRatio
         }
+        return InkWindow(l, t, ww, wh, ink, erased)
+    }
+
+    fun probe(gray: IntArray, width: Int, height: Int, words: List<Box>, i: Int, h: Int, p: Params = Params()): Probe {
+        val b = words[i]
+        val win = inkWindow(gray, width, height, words, i, h, p) ?: return Probe.NO_CONTRAST
+        val l = win.left
+        val t = win.top
+        val ww = win.w
+        val wh = win.h
+        val ink = win.ink
 
         val band = (p.bandRatio * h).toInt().coerceAtLeast(1)
         val sx0 = b.left + (b.width * (1 - p.sideSpan) / 2).toInt()
