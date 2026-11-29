@@ -109,6 +109,34 @@ object GoldenMeasure {
 
     data class Report(val table: String, val details: String)
 
+    private fun f2(v: Double) = String.format(Locale.ROOT, "%.2f", v)
+
+    /** «위 변을 못 봄» 단계 진단 표([EnclosureStages]) — 수 · 단계 이름만(글 · 좌표 · 파일 이름 0). */
+    private fun appendTopEdgeStages(sb: StringBuilder, enclosure: List<Pair<String, EnclosureMeasure.Result>>) {
+        val names = EnclosureStages.RELAX.map { it.first }
+        sb.append("\n### 위 변 단계 진단(놓친 둘레 어절의 엔진 조각마다 · 기본값)\n\n")
+        sb.append("줄기 = 상자 위 띠 ~ 상자 안 가장자리 행에서 가장 긴 가로 잉크(±0.1H 행 · 0.08H 빈칸 허용 · 상자 ±0.5H 안), ×H. 위치 = 어절 상자 폭 기준 0(왼) ~ 1(오른).\n\n")
+        sb.append("| 자료 | 정답 | S1 지우기 전 줄기 | S2 지운 뒤 줄기 | 줄기/어절 폭 | 줄기 위치 | S3 가운데 걸림 | 기본 판정 | ${names.joinToString(" | ")} |\n")
+        sb.append("|---|---|---|---|---|---|---|---|${names.joinToString("") { "---|" }}\n")
+        for ((id, r) in enclosure) {
+            val order = r.stages.map { it.first }.distinct()
+            for ((tok, row) in r.stages) {
+                sb.append("| $id | T${order.indexOf(tok) + 1} | ${f2(row.rawRunH)} | ${f2(row.erasedRunH)} | ${f2(row.runOverWord)} | ${f2(row.runFrom)}~${f2(row.runTo)} | ${if (row.centerHit) "예" else "아니오"} | ${row.base} | ${names.joinToString(" | ") { row.relaxed[it]?.name ?: "—" }} |\n")
+            }
+        }
+        fun pctl(xs: List<Double>, q: Double) = if (xs.isEmpty()) "—" else f2(xs.sorted()[((xs.size - 1) * q).toInt()])
+        sb.append("\n대조군(둘레 정답 아닌 본문 엔진 어절)의 줄기 ×H — 50 · 90 · 99백분위:\n\n| 자료 | 어절 수 | 지우기 전 | 지운 뒤 |\n|---|---|---|---|\n")
+        for ((id, r) in enclosure) {
+            val raw = r.controlRuns.map { it.first }; val er = r.controlRuns.map { it.second }
+            sb.append("| $id | ${r.controlRuns.size} | ${pctl(raw, .5)} · ${pctl(raw, .9)} · ${pctl(raw, .99)} | ${pctl(er, .5)} · ${pctl(er, .9)} · ${pctl(er, .99)} |\n")
+        }
+        sb.append("\n한 가지씩 푼 변형(이 묶음 · 맞음/오검출 — 오검출 = 본문 안 틀린 어절 + 본문 밖 켠 엔진 어절):\n\n| 변형 | ${enclosure.joinToString(" | ") { it.first }} | 합계 |\n|---|${enclosure.joinToString("") { "---|" }}---|\n")
+        for (n in names) {
+            val cells = enclosure.map { it.second.relaxScore[n] ?: (0 to 0) }
+            sb.append("| $n | ${cells.joinToString(" | ") { "${it.first}/${it.second}" }} | ${cells.sumOf { it.first }}/${cells.sumOf { it.second }} |\n")
+        }
+    }
+
     fun run(dir: File, spikeOut: File? = null): Report {
         val sb = StringBuilder("# 기준 자료 측정 — <기준 자료 폴더>(경로는 싣지 않는다 — 이 표는 PR·메시지에 옮길 수 있다)\n\n")
         val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".golden.txt") }?.sortedBy { it.name }.orEmpty()
@@ -322,6 +350,7 @@ object GoldenMeasure {
                 val why = rs.flatMap { it.missWhy.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.sum() }
                 sb.append("| $name | ${rs.sumOf { it.tp }}/${rs.sumOf { it.fp }}/${rs.sumOf { it.fn }} | ${rs.sumOf { it.lit }} | ${why.entries.joinToString(" · ") { "${it.key} ${it.value}" }.ifEmpty { "—" }} |\n")
             }
+            appendTopEdgeStages(sb, enclosure)
         }
         sb.append("\n«⚠» 행은 수치가 없고 합계에서 빠진다 — 합계 분모는 «⚠» 없는 행의 맞음+오검출 · 맞음+미검출만 더한다(뺀 장 수를 합계 옆에 적는다).\n")
         sb.append("\n어절별 상세 = 같은 폴더 `_results/details.md`(레포 밖에만).\n")

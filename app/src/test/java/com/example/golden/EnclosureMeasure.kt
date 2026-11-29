@@ -14,7 +14,15 @@ import javax.imageio.ImageIO
 object EnclosureMeasure {
 
     /** [missWhy] = 놓친 둘레 정답 어절이 걸린 엔진 어절의 떨어진 까닭 수([EnclosureDetector.Probe] 이름 → 수). */
-    data class Result(val tp: Int, val fp: Int, val fn: Int, val lit: Int, val missWhy: Map<String, Int> = emptyMap())
+    data class Result(
+        val tp: Int, val fp: Int, val fn: Int, val lit: Int, val missWhy: Map<String, Int> = emptyMap(),
+        /** 놓친 둘레 정답 어절(줄 · 어절 번호) → 그 어절에 걸린 엔진 어절마다의 위 변 단계 진단([EnclosureStages]). 기본값 측정에서만 채운다. */
+        val stages: List<Pair<Pair<Int, Int>, EnclosureStages.Row>> = emptyList(),
+        /** 둘레 정답이 아닌 본문 엔진 어절의 위 변 줄기 길이(×H) — (지우기 전, 뒤) · 대조군. */
+        val controlRuns: List<Pair<Double, Double>> = emptyList(),
+        /** 한 가지씩 푼 변형([EnclosureStages.RELAX]) → (맞음, 오검출 = 본문 안 틀린 어절 + 본문 밖 켠 엔진 어절). */
+        val relaxScore: Map<String, Pair<Int, Int>> = emptyMap(),
+    )
 
     /** 다듬기 변형(측정 표에 나란히). 첫 행 = 지금 기본값. */
     val VARIANTS: List<Pair<String, EnclosureDetector.Params>> = EnclosureDetector.Params().let { d ->
@@ -60,30 +68,56 @@ object EnclosureMeasure {
         val lit = EnclosureDetector.enclosed(gray, w, h, boxes, lineH.toList(), params)
         val glines = lines.map { l -> GoldenSet.Line(l.box, l.words.map { words[it] }) }
         val match = GoldenSet.matchLines(g.page, glines)
-        val predicted = mutableSetOf<Pair<Int, Int>>()
-        for ((i, li) in match.withIndex()) {
-            if (li == null) continue
-            val gold = GoldenSet.normalize(g.page[i]).trim().split(Regex("\\s+"))
-            val eng = lines[li].words
-            for (k in AppWordMeasure.align(gold, eng.map { words[it].text }, eng.map { lit[it] }).tokens) predicted += (i + 1) to k
+        fun predictedOf(on: BooleanArray): Set<Pair<Int, Int>> {
+            val out = mutableSetOf<Pair<Int, Int>>()
+            for ((i, li) in match.withIndex()) {
+                if (li == null) continue
+                val gold = GoldenSet.normalize(g.page[i]).trim().split(Regex("\\s+"))
+                val eng = lines[li].words
+                for (k in AppWordMeasure.align(gold, eng.map { words[it].text }, eng.map { on[it] }).tokens) out += (i + 1) to k
+            }
+            return out
         }
+        val predicted = predictedOf(lit)
         val t = truth(g, goldenText)
         val missed = t - predicted
         val why = mutableMapOf<String, Int>()
+        val isDefault = params == EnclosureDetector.Params()
+        val stages = mutableListOf<Pair<Pair<Int, Int>, EnclosureStages.Row>>()
         for ((i, li) in match.withIndex()) {
             if (li == null) continue
             val gold = GoldenSet.normalize(g.page[i]).trim().split(Regex("\\s+"))
             val eng = lines[li].words
             for (e in eng.indices) {
                 val one = BooleanArray(eng.size).also { it[e] = true }.toList()
-                val hit = AppWordMeasure.align(gold, eng.map { words[it].text }, one).tokens.any { (i + 1) to it in missed }
-                if (!hit) continue
+                val tok = AppWordMeasure.align(gold, eng.map { words[it].text }, one).tokens.map { (i + 1) to it }.firstOrNull { it in missed }
+                if (tok == null) continue
                 val p = EnclosureDetector.probe(gray, w, h, boxes, eng[e], lineH[eng[e]], params)
                 why[p.name] = (why[p.name] ?: 0) + 1
+                if (isDefault) EnclosureStages.analyze(gray, w, h, boxes, eng[e], lineH[eng[e]])?.let { stages += tok to it }
                 if (diagOut != null) drawWindow(gray, w, h, boxes, eng[e], lineH[eng[e]], params, File(diagOut, "${g.id}.encl.${eng[e]}.png"))
             }
         }
-        return Result((predicted intersect t).size, (predicted - t).size, missed.size, lit.count { it }, why)
+        if (!isDefault) return Result((predicted intersect t).size, (predicted - t).size, missed.size, lit.count { it }, why)
+        // 대조군 = 본문 줄 엔진 어절 가운데 둘레 정답에 걸리지 않은 것.
+        val truthEngine = mutableSetOf<Int>()
+        for ((i, li) in match.withIndex()) {
+            if (li == null) continue
+            val gold = GoldenSet.normalize(g.page[i]).trim().split(Regex("\\s+"))
+            val eng = lines[li].words
+            for (e in eng.indices) {
+                val one = BooleanArray(eng.size).also { it[e] = true }.toList()
+                if (AppWordMeasure.align(gold, eng.map { words[it].text }, one).tokens.any { (i + 1) to it in t }) truthEngine += eng[e]
+            }
+        }
+        val bodyWords = match.filterNotNull().flatMap { lines[it].words }.toSet()
+        val control = (bodyWords - truthEngine).mapNotNull { EnclosureStages.analyze(gray, w, h, boxes, it, lineH[it])?.let { r -> r.rawRunH to r.erasedRunH } }
+        val relax = EnclosureStages.RELAX.associate { (name, k) ->
+            val on = BooleanArray(boxes.size) { EnclosureStages.probeWith(gray, w, h, boxes, it, lineH[it], k) == EnclosureDetector.Probe.ENCLOSED }
+            val pr = predictedOf(on)
+            name to ((pr intersect t).size to ((pr - t).size + on.indices.count { on[it] && it !in bodyWords }))
+        }
+        return Result((predicted intersect t).size, (predicted - t).size, missed.size, lit.count { it }, why, stages, control, relax)
     }
 
     private fun drawWindow(gray: IntArray, w: Int, h: Int, boxes: List<com.example.data.ocr.UnderlineDetector.Box>, i: Int, lh: Int, p: EnclosureDetector.Params, out: File) {
