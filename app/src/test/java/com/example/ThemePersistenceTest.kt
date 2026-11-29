@@ -11,6 +11,7 @@ import com.example.ui.viewmodel.ReadingViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,6 +25,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ThemePersistenceTest {
+    @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private val prefs get() = app.getSharedPreferences("diary_general_settings", Context.MODE_PRIVATE)
 
@@ -41,7 +43,7 @@ class ThemePersistenceTest {
         override suspend fun extract(bitmap: Bitmap): OcrOutcome = error("not used")
     }
 
-    private fun freshViewModel() = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    private fun freshViewModel() = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
 
     @Test
     fun noStoredValue_opensDefaultTheme() {

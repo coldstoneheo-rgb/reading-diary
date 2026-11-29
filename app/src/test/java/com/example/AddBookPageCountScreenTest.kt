@@ -45,6 +45,7 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class AddBookPageCountScreenTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -73,7 +74,7 @@ class AddBookPageCountScreenTest {
   )
 
   private fun pickResult(kakao: String, google: String) {
-    val vm = ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.setContent {
       MyApplicationTheme {
         AddEditBookScreen(
@@ -101,7 +102,7 @@ class AddBookPageCountScreenTest {
   /** 검색으로 여는 화면의 제목(옛 «도서 검색하여 추가기»는 글자 빠짐 · 2026-11-28 r8Debug에서 봄). */
   @Test
   fun searchScreenTitle_hasNoDroppedSyllable() {
-    val vm = ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(ApplicationProvider.getApplicationContext<Application>(), NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.setContent {
       MyApplicationTheme { AddEditBookScreen(viewModel = vm, startWithSearch = true, bookSearchClient = client(noHits, noHits), kakaoKeyProvider = { "test-key" }) }
     }

@@ -21,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,6 +36,7 @@ import android.os.Looper
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ReadingViewModelSampleBooksTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   private val app: Application get() = ApplicationProvider.getApplicationContext()
 
@@ -52,6 +54,7 @@ class ReadingViewModelSampleBooksTest {
   @Before fun setUp() = resetDatabase()
   @After fun tearDown() {
     collectors.forEach { it.cancel() }
+    viewModels.clear() // DB를 닫기 전에 VM 수집을 먼저 끊는다(규칙의 after는 @After보다 늦다)
     resetDatabase()
   }
 
@@ -60,7 +63,7 @@ class ReadingViewModelSampleBooksTest {
   private val collectors = mutableListOf<Job>()
 
   /** sampleBookIds는 WhileSubscribed라 화면처럼 구독자가 있어야 값이 흐른다. */
-  private fun viewModel() = ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false }.also { vm ->
+  private fun viewModel() = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false }).also { vm ->
     collectors += CoroutineScope(Dispatchers.Main).launch { vm.sampleBookIds.collect { } }
   }
 

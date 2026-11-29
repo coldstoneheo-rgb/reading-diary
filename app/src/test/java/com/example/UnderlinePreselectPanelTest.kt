@@ -65,6 +65,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [36])
 class UnderlinePreselectPanelTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -134,7 +135,7 @@ class UnderlinePreselectPanelTest {
 
   @Test
   fun screen_zeroPreselect_isTheSameAsBefore() {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     screen(vm)
     val input = composeTestRule.onNodeWithTag("diary_extracted_text_input")
     input.performScrollTo()
@@ -161,7 +162,7 @@ class UnderlinePreselectPanelTest {
   fun screen_recreation_dropsThePanelWithTheRecognitionResult_andKeepsTheText() {
     // 화면 재생성(회전 등)은 기존처럼 인식 상태를 비운다(DisposableEffect → resetOcrState → 미리 선택 null).
     // 패널은 사라지고, 편집창 글(rememberSaveable)은 남는다 — 낡은 칩이 새 화면에 남지 않는다.
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     val restorer = StateRestorationTester(composeTestRule)
     restorer.setContent { MyApplicationTheme { OcrDiaryScreen(viewModel = vm, bookId = bookId, diaryId = null) } }
     composeTestRule.waitUntil(10_000) { composeTestRule.onAllNodesWithTag("save_diary_submit_button").fetchSemanticsNodes().isNotEmpty() }
@@ -177,7 +178,7 @@ class UnderlinePreselectPanelTest {
 
   @Test
   fun screen_pickingAnotherPhoto_clearsThePanel() {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     val registryOwner = object : ActivityResultRegistryOwner {
       override val activityResultRegistry = object : ActivityResultRegistry() {
         override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
@@ -201,7 +202,7 @@ class UnderlinePreselectPanelTest {
 
   @Test
   fun screen_preselectShownAndEditable_textChangesOnlyOnApply() {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     screen(vm)
     val input = composeTestRule.onNodeWithTag("diary_extracted_text_input")
     input.performScrollTo()
@@ -262,7 +263,7 @@ class UnderlinePreselectPanelTest {
 
   @Test
   fun screen_lineJoin_visibleTogglable_andSavedTextIsThePreview() {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     screen(vm)
     vm.underlinePreselect.value = joined
     composeTestRule.waitForIdle()
@@ -294,7 +295,7 @@ class UnderlinePreselectPanelTest {
 
   @Test
   fun screen_newPreselectValue_resetsFlippedJoins() {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     screen(vm)
     vm.underlinePreselect.value = joined
     composeTestRule.waitForIdle()

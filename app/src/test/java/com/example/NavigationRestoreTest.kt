@@ -24,6 +24,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class NavigationRestoreTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val folder = TemporaryFolder()
 
@@ -31,9 +32,9 @@ class NavigationRestoreTest {
     override suspend fun extract(bitmap: Bitmap): OcrOutcome = error("not used")
   }
 
-  private fun vm() = ReadingViewModel(
+  private fun vm() = viewModels.keep(ReadingViewModel(
     ApplicationProvider.getApplicationContext<Application>(), NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()
-  ) { false }
+  ) { false })
 
   @Test
   fun codec_roundTripsEveryScreen() {

@@ -58,6 +58,7 @@ import java.util.TimeZone
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 class BookDetailDensityTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -111,7 +112,7 @@ class BookDetailDensityTest {
   }
 
   private fun open(id: Int, themeId: Int = RecordScreenHarness.LIGHT, fontScale: Float = 1f, cards: Int = 3): ReadingViewModel {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
     composeTestRule.runOnUiThread { vm.navigateTo(Screen.BookDetail(id)) }
     composeTestRule.setContent { RecordScreenHarness.Frame(themeId, fontScale) { BookDetailScreen(viewModel = vm) } }
     pump { has("reading_start_text") && diaryCards().size >= cards }
