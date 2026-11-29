@@ -68,6 +68,10 @@ object GoldenMeasure {
         // 줄 안 휨 따라가기(3번째 빌드 C): 끔(−1 = 직선 기울기만 · 수리 전) · 문턱(× H)
         val p = UnderlineDetector.Params(bendMinRatio = b)
         "휨 따라가기 ${if (b < 0) "끔(수리 전)" else "문턱 ${b}H"}${if (p == UnderlineDetector.Params()) " = 지금 기본값" else ""}" to p
+    } + listOf(0.4, 0.6, 0.8).map { c ->
+        // 휨 이동량 위 끝(#114 관찰 ㉣ · × H)
+        val p = UnderlineDetector.Params(bendMaxRatio = c)
+        "휨 이동량 위 끝 ${c}H${if (p == UnderlineDetector.Params()) " = 지금 기본값" else ""}" to p
     } +
     listOf(0.3, 0.6, 1.0).flatMap { e ->
         listOf(0.2, 0.4, 0.7).map { d ->

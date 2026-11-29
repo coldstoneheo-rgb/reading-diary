@@ -179,7 +179,7 @@ class UnderlinePreselectTest {
     val calls = Regex("""UnderlineDetector\.detect\(([^)]*)\)""").findAll(src).map { it.groupValues[1] }.toList()
     assertEquals(1, calls.size)
     assertTrue("call=${calls.single()}", calls.single().trim().endsWith("slopes") && !calls.single().contains("null"))
-    // ④ 줄 안 휨 따라가기는 소스 글자 대신 동작으로 고정한다(아래 curvedLine_appPathFollowsTheBend).
+    // ④ 줄 안 휨 따라가기는 소스 글자 대신 동작으로 고정한다(아래 curvedLine_appPathFollowsTheBend_…).
   }
 
   /**
@@ -188,7 +188,7 @@ class UnderlinePreselectTest {
    * 직선 기울기만이면 왼쪽 어절 아래 띠가 올라가 글자 아랫획을 밑줄로 읽고, 휨을 따라가면 내려앉은 어절만 켜진다.
    */
   @Test
-  fun curvedLine_appPathFollowsTheBend() {
+  fun curvedLine_appPathFollowsTheBend_syntheticOnly_realPhotoPathNotCoveredByCi() {
     // 휜 쪽 줄 끝: 어절마다 0 · 0 · 4 · 12 · 20px 내려앉는다(한 번에 크게 내려앉으면 줄 묶기가 조각낸다).
     val line = listOf(Box(20, 40, 120, 80), Box(130, 40, 230, 80), Box(240, 44, 340, 84), Box(350, 52, 450, 92), Box(460, 60, 560, 100))
     val below = line.map { Box(it.left, 240, it.right, 280) }
