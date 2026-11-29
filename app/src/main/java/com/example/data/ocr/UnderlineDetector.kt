@@ -124,7 +124,7 @@ object UnderlineDetector {
         /**
          * 휨 이동량 위 끝(× H) — 다듬은 뒤 이보다 크게 옮기지 않는다. 잘못 묶인 끝 어절 하나(1H 넘게 내려앉은 상자)가 띠를 다음 줄 글자로
          * 끌어내리는 일을 막는다. 무한대 = 위 끝 없음.
-         * 잰 값(2026-11-29 · 앱 해상도 · 앱 어절 판정 맞음/오검출/놓침 · 0.4 / 0.6 / 0.8H / 무한대): 기준 11장 · u01 두 칸 · 테스터 · 스캔 두 칸은
+         * 잰 값(2026-11-29 · 앱 해상도 · 앱 어절 판정 맞음/오검출 · 놓침은 모든 칸 같음 · 0.4 / 0.6 / 0.8H / 무한대): 기준 11장 · u01 두 칸 · 테스터 · 스캔 두 칸은
          * 모두 같음 · u02 17/9 · 17/8 · 17/8 · 17/8 · u02 틀 17/14 · 17/12 · 17/11 · 17/11. 0.8H = 무한대와 모든 칸이 같은 가장 낮은 단계
          * (0.6H는 u02 틀 오검출 +1). 실측 휨 최대 약 0.5H는 지나간다.
          */
@@ -143,7 +143,7 @@ object UnderlineDetector {
      * [slopes]는 기본값이 없다 — 기울기를 «빠뜨리는» 호출은 컴파일되지 않고, 수평으로 읽으려면 `null`을 적어야 한다(측정 · 테스트만).
      * 앱 경로는 [UnderlinePreselect.select]만 이 함수를 부른다.
      * [lineWords]가 있으면 [lines]와 같은 순번으로 그 줄 어절 상자를 받아 줄 안 휨을 아래로만 더 따라간다([Params.bendMinRatio] · [bendOffsets]).
-     * null이면 휨 따라가기를 끈다(직선 기울기만 — 측정 · 테스트). 앱 경로는 늘 넘긴다(UnderlinePreselectTest가 소스로 고정).
+     * null이면 휨 따라가기를 끈다(직선 기울기만 — 측정 · 테스트). 앱 경로는 늘 넘긴다(UnderlinePreselectTest.curvedLine_appPathFollowsTheBend_…가 동작으로 고정).
      */
     fun detect(
         gray: IntArray, width: Int, height: Int, lines: List<Box>, params: Params = Params(),
@@ -184,7 +184,8 @@ object UnderlineDetector {
             val smooth = h >= params.smoothMinHeight
             val bend = lineWords?.get(idx)?.let {
                 bendOffsets(it, line, slope, cx, x0, x1, params.bendMinRatio,
-                    params.bendWordMinHeightRatio, params.bendWordMaxHeightRatio, params.bendMaxRatio)
+                    minWordRatio = params.bendWordMinHeightRatio, maxWordRatio = params.bendWordMaxHeightRatio,
+                    maxShiftRatio = params.bendMaxRatio)
             }
             // 열마다 띠를 옮기는 양(px): 직선 기울기 + (휜 줄이면) 남는 휨. 반올림은 짝수 쪽 — 측정 포트와 같은 값.
             val offs = IntArray(x1 - x0) { i ->
@@ -310,6 +311,7 @@ object UnderlineDetector {
      * (양 끝 어절은 다듬지 않는다 — 휨이 가장 큰 줄 끝을 살리려고) 어절 가운데 사이를 직선으로 잇는다(줄 양 끝 밖은 끝 어절 값). 위 끝을 쓰는 까닭: 밑줄과 합쳐져 아래로 부푼 상자가 있어 아래 끝은 어절마다
      * 흔들린다. 키가 줄 높이의 [minWordRatio]배 미만(문장부호)이거나 [maxWordRatio]배 넘는(여러 줄을 합친 상자 · 여백 손글씨) 어절은 휨을 세지 않는다
      * (값의 까닭은 [Params.bendWordMinHeightRatio] · [Params.bendWordMaxHeightRatio]). 다듬은 이동량은 [maxShiftRatio] × H에서 자른다([Params.bendMaxRatio]).
+     * 기본 인자는 직접 부를 때(시험)만 쓴다 — 위 끝 기본 = 없음(무한대). 앱 경로([detect])는 늘 [Params] 값을 넘긴다.
      */
     fun bendOffsets(
         words: List<Box>, line: Box, slope: Double, cx: Double, x0: Int, x1: Int, minRatio: Double,
