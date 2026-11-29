@@ -30,7 +30,8 @@ class ScanCaptureTest {
     val src = File("src/debug/java/com/example/debugtools/ScanCaptureSection.kt").readText()
     assertTrue(src.contains("var mode by rememberSaveable { mutableIntStateOf(GmsDocumentScannerOptions.SCANNER_MODE_BASE) }"))
     val gradle = File("build.gradle.kts").readLines().map { it.trim() }
-    val uses = gradle.filter { "document.scanner" in it && !it.startsWith("//") }
+    // 카탈로그 별칭(document.scanner)과 문자열 좌표(mlkit-document-scanner) 둘 다 — 어느 쪽으로 implementation에 들어가도 잡는다
+    val uses = gradle.filter { ("document.scanner" in it || "document-scanner" in it) && !it.startsWith("//") }
     assertEquals(
       listOf("debugImplementation(libs.play.services.mlkit.document.scanner)", "\"scanMeasureImplementation\"(libs.play.services.mlkit.document.scanner)"),
       uses
