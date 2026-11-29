@@ -1130,6 +1130,8 @@ class ReadingViewModel @JvmOverloads constructor(
     private var preciseOwner: PrecisePendingStore.Owner? = null
     /** 도는 정밀 분석 요청의 소유자(«전송하고 분석»을 누른 순간 정함). */
     private var preciseRequestOwner: PrecisePendingStore.Owner? = null
+    /** 지금 정밀 분석 범위를 가진 폼(diaryFormToken 기반 formKey). [leavePreciseScope]는 이 폼만 비운다. */
+    private var preciseScopeToken: String? = null
 
     /** 저장 전 정밀 분석 결과(파일과 같은 내용). 화면의 «정밀 분석 결과» 칸이 그린다. null = 칸 없음. */
     data class PrecisePending(val owner: PrecisePendingStore.Owner, val receivedAt: Long, val text: String)
@@ -1146,8 +1148,9 @@ class ReadingViewModel @JvmOverloads constructor(
      * 화면 진입 시 호출. 소유자(책/일기)가 바뀐 경우에만 진행 중 작업을 버린다.
      * 회전 등 화면 재생성에서는 소유자가 같으므로 유료 요청과 그 결과가 살아남는다. 보류 결과는 파일에서 다시 읽는다.
      */
-    fun enterPreciseScope(bookId: Int, diaryId: Int?) {
+    fun enterPreciseScope(bookId: Int, diaryId: Int?, scopeToken: String = "") {
         val owner = PrecisePendingStore.Owner(bookId, diaryId)
+        preciseScopeToken = scopeToken // 같은 소유자로 다시 들어와도 지금 폼이 범위를 가진다
         if (preciseOwner != owner) {
             // 도는 요청은 끊지 않는다 — 결과는 요청한 소유자의 파일에 쓴다(LC 게이트 2). 끝난 상태(성공 · 오류)만 비운다.
             if (preciseJob?.isActive != true) preciseOcrState.value = OcrState.Idle
@@ -1168,7 +1171,9 @@ class ReadingViewModel @JvmOverloads constructor(
      * (같은 책의 다음 새 기록은 결과를 파일에서 다시 읽어 «다른 새 기록에서 받은 결과»로 본다 — LC 게이트 1-가 · 나).
      * 도는 요청은 끊지 않는다 — 결과는 요청 소유자의 파일에 쓰이고 상태는 Idle로 끝난다.
      */
-    fun leavePreciseScope() {
+    fun leavePreciseScope(scopeToken: String = "") {
+        // 화면 전환 애니메이션 뒤에 도는 옛 폼의 정리가 이미 들어온 새 폼의 범위를 지우지 않게 — 지금 범위의 폼만 비운다
+        if (scopeToken != preciseScopeToken) return
         preciseOwner = null
         precisePending.value = null
         if (preciseJob?.isActive != true) preciseOcrState.value = OcrState.Idle
@@ -1258,7 +1263,10 @@ class ReadingViewModel @JvmOverloads constructor(
         cropLeft: Float,
         cropTop: Float,
         cropRight: Float,
-        cropBottom: Float
+        cropBottom: Float,
+        /** 화면이 넘기는 소유자(책 · 기록). 넘기면 이것으로 정한다 — 범위 상태에 기대지 않아 파일에 못 남기는 길이 없다. */
+        bookId: Int? = null,
+        diaryId: Int? = null
     ) {
         // stateIn 파생값이 아니라 원천 상태를 직접 본다(동의 토글 직후의 지연에 영향받지 않게)
         if (!(geminiKeyRegistered.value && geminiPhotoConsent.value)) {
@@ -1266,7 +1274,7 @@ class ReadingViewModel @JvmOverloads constructor(
             return
         }
         if (anyOcrRunning()) return
-        val owner = preciseOwner // 화면은 늘 enterPreciseScope를 먼저 부른다. 없으면(시험 등) 파일에 남기지 않는다
+        val owner = if (bookId != null) PrecisePendingStore.Owner(bookId, diaryId) else preciseOwner // 없으면(시험 등) 파일에 남기지 않는다
         preciseRequestOwner = owner // 소유자 키는 요청한 순간 정한다(LC 게이트 2)
         cancelPreselect() // 정밀 결과로 바꿀 수 있으므로 앞선 기본 인식의 미리 선택은 비운다
         preciseJob = runOcrPipeline(preciseOcrState, preciseExtractor, imageUri, rotationDegrees, flipped, cropLeft, cropTop, cropRight, cropBottom) { text ->
@@ -1276,9 +1284,14 @@ class ReadingViewModel @JvmOverloads constructor(
             val here = preciseOwner == owner
             if (here) pendingEditJob?.cancel()
             // 파일 쓰기 실패(저장 공간 등)로 앱이 죽거나 결과를 잃지 않는다 — 메모리 칸에는 남기고 화면이 알린다
-            val persisted = runCatching {
+            val persisted = try {
                 pendingIo { precisePendingStore.write(owner, PrecisePendingStore.Pending(receivedAt, text)) }
-            }.isSuccess
+                true
+            } catch (e: CancellationException) {
+                throw e // 책 삭제 · 복원으로 끊긴 요청은 메모리에도 되살리지 않는다
+            } catch (e: Exception) {
+                false
+            }
             preciseLastPersisted.value = persisted
             // 떠난 화면의 결과는 파일에만 둔다. 파일에도 못 남겼으면(드묾) 지금 화면이 같은 소유자일 때만 메모리로 보인다
             if (here) precisePending.value = PrecisePending(owner, receivedAt, text)

@@ -311,4 +311,31 @@ class ReadingViewModelPrecisePendingTest {
     assertEquals(0, removed)
     assertEquals("unknown book", store.read(Owner(99, null))?.text)
   }
+
+  @Test
+  fun lateLeaveOfTheOldForm_doesNotClearTheNewFormsScope() = runTest(dispatcher) {
+    val vm = viewModel()
+    vm.enterPreciseScope(7, null, "form-A")
+    vm.enterPreciseScope(7, null, "form-B") // 전환 애니메이션 중 새 폼이 먼저 들어옴
+    vm.leavePreciseScope("form-A")           // 옛 폼의 onDispose가 뒤늦게 돈다
+    vm.analyze()
+    awaitUntil { vm.precisePending.value != null }
+
+    assertEquals("paid result", vm.precisePending.value?.text)
+    assertEquals("paid result", store.read(Owner(7, null))?.text)
+  }
+
+  @Test
+  fun explicitOwnerFromTheScreen_isUsedEvenIfTheScopeWasCleared() = runTest(dispatcher) {
+    val vm = viewModel()
+    vm.enterPreciseScope(7, 3, "form-A")
+    vm.leavePreciseScope("form-A")
+    awaitUntil { vm.geminiKeyRegistered.value }
+    vm.setGeminiPhotoConsent(true)
+    awaitUntil { vm.preciseAnalysisAvailable.value }
+    vm.processPreciseAnalysis(photo(), 0f, false, 0f, 0f, 1f, 1f, bookId = 7, diaryId = 3)
+    awaitUntil { store.read(Owner(7, 3)) != null }
+
+    assertEquals("paid result", store.read(Owner(7, 3))?.text) // 유료 결과가 어디에도 안 남는 길 0
+  }
 }

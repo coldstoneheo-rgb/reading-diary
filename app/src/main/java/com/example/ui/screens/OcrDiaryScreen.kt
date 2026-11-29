@@ -466,7 +466,7 @@ fun OcrDiaryScreen(
     DisposableEffect(Unit) {
         viewModel.resetOcrState()
         // 정밀 분석(유료·외부 전송)은 소유자(책/일기)가 바뀔 때만 버린다. 회전 등 재생성에서는 요청과 결과가 살아남는다.
-        viewModel.enterPreciseScope(bookId, diaryId)
+        viewModel.enterPreciseScope(bookId, diaryId, formKey)
         onDispose {
             viewModel.resetOcrState()
             // 촬영 임시 파일은 화면을 떠날 때 지운다(ADR-002 후속 발견). 시스템이 재생성하려고 Activity를 부술 때는 지우지 않는다 —
@@ -475,7 +475,7 @@ fun OcrDiaryScreen(
             val recreating = activity != null && !activity.isFinishing && activity.lifecycle.currentState == Lifecycle.State.DESTROYED
             if (!recreating) {
                 viewModel.releaseCameraTempFiles(context.cacheDir)
-                viewModel.leavePreciseScope() // 이 폼의 «이 화면에서 받음»이 다음 폼으로 넘어가지 않게
+                viewModel.leavePreciseScope(formKey) // 이 폼의 «이 화면에서 받음»이 다음 폼으로 넘어가지 않게(이미 들어온 새 폼은 건드리지 않음)
             }
         }
     }
@@ -1317,7 +1317,9 @@ fun OcrDiaryScreen(
                                         cropLeft = cropLeft,
                                         cropTop = cropTop,
                                         cropRight = cropRight,
-                                        cropBottom = cropBottom
+                                        cropBottom = cropBottom,
+                                        bookId = bookId,
+                                        diaryId = diaryId
                                     )
                                 },
                                 modifier = Modifier.testTag("precise_analysis_confirm")
