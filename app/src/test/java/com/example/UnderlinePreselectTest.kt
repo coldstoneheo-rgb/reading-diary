@@ -179,8 +179,35 @@ class UnderlinePreselectTest {
     val calls = Regex("""UnderlineDetector\.detect\(([^)]*)\)""").findAll(src).map { it.groupValues[1] }.toList()
     assertEquals(1, calls.size)
     assertTrue("call=${calls.single()}", calls.single().trim().endsWith("slopes") && !calls.single().contains("null"))
-    // ④ 줄 안 휨 따라가기(3번째 빌드 C): 앱 경로는 줄마다 그 줄 어절 상자(lineWords)를 넘긴다 — 빠뜨려도 컴파일되므로(기본값 null) 소스로 고정.
-    assertTrue("call=${calls.single()}", Regex("""\.words\.map\s*\{\s*words\[it]\s*}""").containsMatchIn(calls.single()))
+    // ④ 줄 안 휨 따라가기는 소스 글자 대신 동작으로 고정한다(아래 curvedLine_appPathFollowsTheBend_…).
+  }
+
+  /**
+   * 줄 안 휨(3번째 빌드 C)이 앱 입구 [UnderlinePreselect.select]에서 켜져 있다 — 줄마다 그 줄 어절 상자(lineWords)를 검출기에 넘기는지를
+   * 동작으로 본다(넘기지 않아도 컴파일되므로). 지어낸 합성 견본: 오른쪽으로 갈수록 내려앉는 줄(어절 위 끝 0 · 0 · 4 · 12 · 20px · 줄 위 끝 = 중앙값이라 끝 어절은 약 0.4H), 끝 어절 아래에만 밑줄.
+   * 휨 문턱(0.15H = 6px)을 넘기는 것은 왼쪽 어절의 남는 휨(약 6.4px)이라 여유가 얇다 — [UnderlineDetector.Params.bendMinRatio]를 0.16 넘게 올리면
+   * 이 시험이 «lineWords 빠짐»처럼 실패한다(그때는 견본의 휨을 키운다).
+   * 직선 기울기만이면 왼쪽 어절 아래 띠가 올라가 글자 아랫획을 밑줄로 읽고, 휨을 따라가면 내려앉은 어절만 켜진다.
+   */
+  @Test
+  fun curvedLine_appPathFollowsTheBend_syntheticOnly_realPhotoPathNotCoveredByCi() {
+    // 휜 쪽 줄 끝: 어절마다 0 · 0 · 4 · 12 · 20px 내려앉는다(한 번에 크게 내려앉으면 줄 묶기가 조각낸다).
+    val line = listOf(Box(20, 40, 120, 80), Box(130, 40, 230, 80), Box(240, 44, 340, 84), Box(350, 52, 450, 92), Box(460, 60, 560, 100))
+    val below = line.map { Box(it.left, 240, it.right, 280) }
+    val img = IntArray(W * H) { PAPER }
+    fun fill(b: Box, v: Int = 30) { for (y in b.top until b.bottom) for (x in b.left until b.right) img[y * W + x] = v }
+    for (b in line + below) {
+      for (yy in listOf(b.top, b.top + b.height / 2, b.bottom - 4)) fill(Box(b.left, yy, b.right, yy + 4))
+      fill(Box(b.left + b.width / 2, b.top, b.left + b.width / 2 + 5, b.bottom))
+    }
+    fill(Box(462, 106, 558, 109), 60) // 내려앉은 어절 아래 밑줄
+    val words = line + below
+
+    val bent = UnderlinePreselect.select(img, W, H, words)
+    assertEquals("한 줄로 묶여야 휨을 볼 수 있다: ${bent.lines.map { it.words }}", 2, bent.lines.size)
+    val straight = UnderlinePreselect.select(img, W, H, words, UnderlineDetector.Params(bendMinRatio = -1.0))
+    assertTrue("직선 기울기만이면 왼쪽 어절이 켜진다(견본이 고장을 재현하는지): ${straight.selected.toList()}", straight.selected[0])
+    assertEquals(listOf(false, false, false, false, true), bent.selected.toList().take(5))
   }
 
   @Test

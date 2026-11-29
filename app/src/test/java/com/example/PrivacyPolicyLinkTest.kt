@@ -30,6 +30,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class PrivacyPolicyLinkTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -55,9 +56,9 @@ class PrivacyPolicyLinkTest {
   /** 설정 화면에서 «개인정보 처리 및 정책 방침»을 펼치면 게시 주소로 가는 링크가 그려지고, 누르면 그 주소가 열린다. */
   @Test
   fun settingsScreen_drawsTheLinkToThePublishedPage() {
-    val vm = ReadingViewModel(
+    val vm = viewModels.keep(ReadingViewModel(
       ApplicationProvider.getApplicationContext<Application>(), NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()
-    ) { false }
+    ) { false })
     composeTestRule.setContent {
       CompositionLocalProvider(LocalUriHandler provides object : UriHandler { override fun openUri(uri: String) { opened += uri } }) {
         MyApplicationTheme { SettingsScreen(vm) }

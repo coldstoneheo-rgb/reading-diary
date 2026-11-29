@@ -60,6 +60,7 @@ import java.util.TimeZone
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 class RedesignCaptureTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -71,7 +72,7 @@ class RedesignCaptureTest {
     override suspend fun extract(bitmap: Bitmap): OcrOutcome = error("not used")
   }
 
-  private fun vm() = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+  private fun vm() = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
 
   private fun idle(n: Int = 15) = repeat(n) {
     composeTestRule.mainClock.advanceTimeByFrame()

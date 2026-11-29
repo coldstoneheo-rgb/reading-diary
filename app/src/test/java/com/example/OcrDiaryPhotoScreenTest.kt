@@ -48,6 +48,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class OcrDiaryPhotoScreenTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -79,7 +80,7 @@ class OcrDiaryPhotoScreenTest {
   }
 
   private fun open(diaryId: Int?) {
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false })
     composeTestRule.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
         MyApplicationTheme { OcrDiaryScreen(viewModel = vm, bookId = bookId, diaryId = diaryId) }
@@ -211,7 +212,7 @@ class OcrDiaryPhotoScreenTest {
   @Test
   fun edit_recreation_keepsTextAndPhotoDrafts() {
     val d = diaryWithPhotos("a.jpg", "b.jpg")
-    val vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false })
     val restoration = StateRestorationTester(composeTestRule)
     restoration.setContent {
       CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
@@ -237,7 +238,7 @@ class OcrDiaryPhotoScreenTest {
     val otherBook = runBlocking {
       db.bookDao().insert(Book(title = "다른 책", author = "", totalPages = 50, bookcaseId = db.bookDao().getAllBooks().first().first().bookcaseId, status = "READING")).toInt()
     }
-    var vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false }
+    var vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false })
     var shownBook = bookId
     val restoration = StateRestorationTester(composeTestRule)
     restoration.setContent {
@@ -252,7 +253,7 @@ class OcrDiaryPhotoScreenTest {
     awaitForm()
     composeTestRule.onNodeWithTag("diary_notes_input").performScrollTo().performTextReplacement("쓰던 메모")
 
-    vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false }
+    vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false })
     restoration.emulateSavedInstanceStateRestore()
     awaitForm()
     composeTestRule.waitUntil(10_000) { composeTestRule.onAllNodesWithText("쓰던 메모").fetchSemanticsNodes().isNotEmpty() }

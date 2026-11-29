@@ -54,6 +54,7 @@ import java.io.IOException
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class DiaryFormSubmitScreenTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -84,7 +85,7 @@ class DiaryFormSubmitScreenTest {
     bookId = db.bookDao().insert(Book(title = "저장 표식 책", author = "", totalPages = 100, bookcaseId = caseId, status = "READING")).toInt()
     gate = CompletableDeferred()
     store = FakeDiaryPhotoStore(gate = gate)
-    vm = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false }
+    vm = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false })
     ShadowToast.reset()
   }
 
