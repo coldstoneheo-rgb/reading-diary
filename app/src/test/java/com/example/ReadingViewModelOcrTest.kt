@@ -103,13 +103,13 @@ class ReadingViewModelOcrTest {
   @Test
   fun enterPreciseScope_keepsResultForSameOwner_dropsForOtherOwner() {
     val vm = viewModel(FakeExtractor(OcrOutcome.NoText))
-    vm.enterPreciseScope("1/null")
+    vm.enterPreciseScope(1, null)
     vm.preciseOcrState.value = OcrState.Success("paid result")
 
-    vm.enterPreciseScope("1/null") // 회전 등 재생성
+    vm.enterPreciseScope(1, null) // 회전 등 재생성
     assertEquals(OcrState.Success("paid result"), vm.preciseOcrState.value)
 
-    vm.enterPreciseScope("2/null") // 다른 책
+    vm.enterPreciseScope(2, null) // 다른 책
     assertEquals(OcrState.Idle, vm.preciseOcrState.value)
   }
 

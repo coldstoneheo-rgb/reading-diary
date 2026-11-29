@@ -29,6 +29,7 @@ import com.example.data.ocr.GeminiTextExtractor
 import com.example.data.ocr.MlKitTextExtractor
 import com.example.data.ocr.OcrLine
 import com.example.data.ocr.OcrOutcome
+import com.example.data.ocr.PrecisePendingStore
 import com.example.data.ocr.TextExtractor
 import com.example.data.ocr.UnderlinePreselect
 import com.example.data.photo.CameraTempFiles
@@ -38,6 +39,7 @@ import com.example.data.photo.RecallPhoto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,6 +142,9 @@ class ReadingViewModel @JvmOverloads constructor(
     private val preciseExtractor: TextExtractor = GeminiTextExtractor(application),
     /** 일기 사진 파일 저장소(P2). 사진 행은 Room, 파일은 여기. */
     private val photoStore: DiaryPhotoStore = InternalDiaryPhotoStore(application),
+    /** 저장 전 정밀 분석 결과 파일(설계 PRECISE-RESULT-KEEP-2026-11 §3). 시험에서 임시 폴더를 주입한다. */
+    private val precisePendingStore: PrecisePendingStore =
+        PrecisePendingStore(java.io.File(application.noBackupFilesDir, PrecisePendingStore.DIR_NAME)),
     /** 기기 암호화 저장소에 Gemini 키가 있는지. 테스트에서 주입한다. IO 스레드에서 호출된다. */
     private val geminiKeyPresence: () -> Boolean = { SecureKeyManager.getGeminiApiKey(application).isNotEmpty() }
 ) : AndroidViewModel(application) {
@@ -155,6 +160,7 @@ class ReadingViewModel @JvmOverloads constructor(
                     // 프로세스 단위 잠금이 영영 풀리지 않아 백업·사진 저장이 그 뒤로 전부 막힌다.
                     withContext(Dispatchers.IO) {
                         sweepOrphanPhotos()
+                        sweepOrphanPrecisePending()
                         // 백업·복원 도중 죽은 프로세스가 남긴 스냅숏 DB·임시 해제 폴더(P5).
                         photoIoMutex.withLock { BackupRestore.cleanupLeftovers(application) }
                     }
@@ -298,6 +304,8 @@ class ReadingViewModel @JvmOverloads constructor(
                     SampleBooks.isUntouched(book, bookDiaries) && bookDiaries.none { it.id in diariesWithPhotos }
                 }
                 untouched.forEach { repository.deleteBook(it.id) }
+                // 보류 결과만 있는 예시 책도 «손대지 않음» — 그 결과 파일을 함께 지운다(설계 §3, 의도)
+                untouched.forEach { forgetPreciseBook(it.id) }
                 writeSampleMarks(emptySet())
                 untouched.size to touched.size
             }
@@ -637,7 +645,9 @@ class ReadingViewModel @JvmOverloads constructor(
     fun deleteBookcase(bookcaseId: Int) {
         viewModelScope.launch {
             // Filter out default case deletion on UI, but safe-check here
-            repository.deleteBookcase(bookcaseId)
+            val bookIds = repository.allBooks.first().filter { it.bookcaseId == bookcaseId }.map { it.id }
+            repository.deleteBookcase(bookcaseId) // 책 · 기록은 CASCADE
+            bookIds.forEach { forgetPreciseBook(it) }
             if (selectedBookcaseId.value == bookcaseId) {
                 selectedBookcaseId.value = null
             }
@@ -753,6 +763,7 @@ class ReadingViewModel @JvmOverloads constructor(
     fun deleteBook(bookId: Int, onComplete: () -> Unit) {
         viewModelScope.launch {
             repository.deleteBook(bookId)
+            forgetPreciseBook(bookId)
             onComplete()
         }
     }
@@ -930,6 +941,11 @@ class ReadingViewModel @JvmOverloads constructor(
                 BackupState.Error(restoring = true, message = RESTORE_READ_ERROR)
             }
             if (_backupState.value is BackupState.Restored) {
+                // DB가 통째로 바뀌었으므로 저장 전 정밀 분석 결과도 모두 버린다 — 늦게 온 결과가 옛 id로 쓰지 않게 작업부터 끊는다(설계 §3).
+                resetPreciseOcrState()
+                pendingEditJob?.cancel()
+                precisePending.value = null
+                runCatching { pendingIo { precisePendingStore.deleteAll() } }
                 // 교체 전 화면 상태(열린 책·예시 표식)를 버린다.
                 sampleMarks.value = readSampleMarks()
                 bookDetailJob?.cancel()
@@ -963,6 +979,12 @@ class ReadingViewModel @JvmOverloads constructor(
     fun deleteDiary(diaryId: Int) {
         viewModelScope.launch {
             repository.deleteDiary(diaryId) // 열린 책의 목록은 loadBookDetail의 구독이 갱신한다
+            if (preciseRequestOwner?.diaryId == diaryId) resetPreciseOcrState() // 소유자가 사라지면 요청을 끊는다
+            if (precisePending.value?.owner?.diaryId == diaryId) {
+                pendingEditJob?.cancel()
+                precisePending.value = null
+            }
+            runCatching { pendingIo { precisePendingStore.deleteDiary(diaryId) } }
         }
     }
 
@@ -1066,7 +1088,9 @@ class ReadingViewModel @JvmOverloads constructor(
         cropRight: Float,
         cropBottom: Float,
         /** true = 기본 경로: 인식 뒤 같은 비트맵으로 밑줄 미리 선택([underlinePreselect])을 채운다. */
-        preselect: Boolean = false
+        preselect: Boolean = false,
+        /** 글을 얻었을 때 상태를 기록하기 **전에** 부른다(정밀 분석 = 파일에 먼저 남긴다). false면 상태는 Success 대신 Idle(다른 화면으로 넘어감). */
+        onText: (suspend (String) -> Boolean)? = null
     ): Job = viewModelScope.launch {
         state.value = OcrState.Processing
         val cropped = withContext(Dispatchers.Default) {
@@ -1087,7 +1111,9 @@ class ReadingViewModel @JvmOverloads constructor(
             // 디버그 빌드만: 기준 자료 측정용 상자 TSV를 앱 저장소에(릴리스 = 빈 스텁, 네트워크 0)
             OcrBoxDump.finish(getApplication(), imageUri, rotationDegrees, flipped, cropLeft, cropTop, cropRight, cropBottom, bitmapWidth, bitmapHeight)
             ensureActive() // 취소됐으면 여기서 끝. 옛 작업의 결과가 새 상태를 덮어쓰지 않는다
-            state.value = result.state // 결과 글을 먼저 — 미리 선택이 결과 표시를 늦추지 않게
+            val publish = (result.state as? OcrState.Success)?.let { onText?.invoke(it.text) } ?: true
+            ensureActive()
+            state.value = if (publish) result.state else OcrState.Idle // 결과 글을 먼저 — 미리 선택이 결과 표시를 늦추지 않게
             if (preselect && hasWords(result.lines)) {
                 // 이 Job은 여기서 끝난다. 비트맵은 미리 선택 Job이 끝날 때 회수한다.
                 startPreselect(cropped, result.lines!!, recycleAfter = true)
@@ -1101,17 +1127,131 @@ class ReadingViewModel @JvmOverloads constructor(
     // ---- 정밀 분석 경로: 기본 경로(ocrState)와 상태를 분리해 결과가 편집창을 조용히 덮어쓰지 않게 한다 ----
     val preciseOcrState = MutableStateFlow<OcrState>(OcrState.Idle)
     private var preciseJob: Job? = null
-    private var preciseOwner: String? = null
+    private var preciseOwner: PrecisePendingStore.Owner? = null
+    /** 도는 정밀 분석 요청의 소유자(«전송하고 분석»을 누른 순간 정함). */
+    private var preciseRequestOwner: PrecisePendingStore.Owner? = null
+    /** 지금 정밀 분석 범위를 가진 폼(diaryFormToken 기반 formKey). [leavePreciseScope]는 이 폼만 비운다. */
+    private var preciseScopeToken: String? = null
+    /** 도는 요청을 보낸 폼. 결과가 왔을 때 그 폼이 아직 범위를 가질 때만 «이 화면에서 받음»(Success)으로 내보낸다. */
+    private var preciseRequestToken: String? = null
+
+    /** 저장 전 정밀 분석 결과(파일과 같은 내용). 화면의 «정밀 분석 결과» 칸이 그린다. null = 칸 없음. */
+    data class PrecisePending(val owner: PrecisePendingStore.Owner, val receivedAt: Long, val text: String)
+    val precisePending = MutableStateFlow<PrecisePending?>(null)
+    /** 마지막 정밀 분석 결과를 기기 파일에 남겼는지. false면 화면이 «기기에 남기지 못했어요 — 저장 전 앱을 닫으면 사라져요»를 알린다. */
+    val preciseLastPersisted = MutableStateFlow(true)
+    private var pendingEditJob: Job? = null
+
+    /** 보류 파일 IO는 모두 여기로: IO 스레드 + 프로세스 단위 잠금 하나로 줄 세운다(설계 §3 쓰기 순서). */
+    private suspend fun <T> pendingIo(block: () -> T): T =
+        withContext(Dispatchers.IO) { pendingMutex.withLock { block() } }
 
     /**
-     * 화면 진입 시 호출. 소유자(책/일기)가 바뀐 경우에만 진행 중 작업·결과를 버린다.
-     * 회전 등 화면 재생성에서는 소유자가 같으므로 유료 요청과 그 결과가 살아남는다.
+     * 화면 진입 시 호출. 소유자(책/일기)가 바뀐 경우에만 진행 중 작업을 버린다.
+     * 회전 등 화면 재생성에서는 소유자가 같으므로 유료 요청과 그 결과가 살아남는다. 보류 결과는 파일에서 다시 읽는다.
      */
-    fun enterPreciseScope(owner: String) {
+    fun enterPreciseScope(bookId: Int, diaryId: Int?, scopeToken: String = "") {
+        val owner = PrecisePendingStore.Owner(bookId, diaryId)
+        preciseScopeToken = scopeToken // 같은 소유자로 다시 들어와도 지금 폼이 범위를 가진다
         if (preciseOwner != owner) {
-            resetPreciseOcrState()
+            // 도는 요청은 끊지 않는다 — 결과는 요청한 소유자의 파일에 쓴다(LC 게이트 2). 끝난 상태(성공 · 오류)만 비운다.
+            if (preciseJob?.isActive != true) preciseOcrState.value = OcrState.Idle
             preciseOwner = owner
+            precisePending.value = null
+            // 앞 소유자의 대기 편집 저장은 끊지 않는다 — 소유자별 파일이라 섞이지 않고, 끊으면 마지막 편집을 잃는다
+            viewModelScope.launch {
+                val read = runCatching { pendingIo { precisePendingStore.read(owner) } }.getOrNull()
+                if (preciseOwner == owner && precisePending.value == null && read != null) {
+                    precisePending.value = PrecisePending(owner, read.receivedAt, read.text)
+                }
+            }
         }
+    }
+
+    /**
+     * 기록 화면을 정말로 떠남(재생성 아님). 그 폼에서 받은 «이 화면에서 받음» 표시가 다음 폼으로 넘어가지 않게 소유자를 비운다
+     * (같은 책의 다음 새 기록은 결과를 파일에서 다시 읽어 «다른 새 기록에서 받은 결과»로 본다 — LC 게이트 1-가 · 나).
+     * 도는 요청은 끊지 않는다 — 결과는 요청 소유자의 파일에 쓰이고 상태는 Idle로 끝난다.
+     */
+    fun leavePreciseScope(scopeToken: String = "") {
+        // 화면 전환 애니메이션 뒤에 도는 옛 폼의 정리가 이미 들어온 새 폼의 범위를 지우지 않게 — 지금 범위의 폼만 비운다
+        if (scopeToken != preciseScopeToken) return
+        preciseOwner = null
+        precisePending.value = null
+        if (preciseJob?.isActive != true) preciseOcrState.value = OcrState.Idle
+    }
+
+    /** 칸에서 글을 고침. 화면에는 바로, 파일에는 입력이 멈춘 뒤 한 번 쓴다. 이미 지워진 파일은 되살리지 않는다. */
+    fun editPrecisePending(text: String) {
+        val current = precisePending.value ?: return
+        precisePending.value = current.copy(text = text)
+        pendingEditJob?.cancel()
+        pendingEditJob = viewModelScope.launch {
+            delay(PENDING_EDIT_DEBOUNCE_MS)
+            runCatching { pendingIo { precisePendingStore.updateText(current.owner, text) } }
+        }
+    }
+
+    /** 칸 지우기: 파일을 바로 지우고 지운 것을 돌려준다(실행 취소는 [restorePrecisePending]). 화면을 떠나도 지우기는 끝나 있다. */
+    fun deletePrecisePending(): PrecisePending? {
+        val current = precisePending.value ?: return null
+        pendingEditJob?.cancel()
+        precisePending.value = null
+        viewModelScope.launch { runCatching { pendingIo { precisePendingStore.delete(current.owner) } } }
+        return current
+    }
+
+    /** 지우기 실행 취소. 그 사이 다른 소유자로 옮겼거나 새 결과가 왔으면 덮지 않는다. */
+    fun restorePrecisePending(deleted: PrecisePending) {
+        if (preciseOwner != deleted.owner || precisePending.value != null) return
+        precisePending.value = deleted
+        viewModelScope.launch {
+            runCatching { pendingIo { precisePendingStore.write(deleted.owner, PrecisePendingStore.Pending(deleted.receivedAt, deleted.text)) } }
+        }
+    }
+
+    /**
+     * 기록 저장 **성공 뒤**에만 부른다. 지우는 것은 받은 시각이 [handledReceivedAt](이 화면에서 받았거나 바꾸기 · 덧붙이기로 쓴 결과)에
+     * 든 결과뿐이다 — 손대지 않은 다른 기록의 결과는 저장으로 지우지 않는다(LC 게이트 1-나). 대기 중인 편집 저장을 먼저 끊는다.
+     */
+    fun clearPrecisePendingAfterSave(bookId: Int, diaryId: Int?, handledReceivedAt: Set<Long>) {
+        val owner = PrecisePendingStore.Owner(bookId, diaryId)
+        val shown = precisePending.value
+        if (shown?.owner == owner && shown.receivedAt in handledReceivedAt) {
+            pendingEditJob?.cancel()
+            precisePending.value = null
+        }
+        viewModelScope.launch {
+            runCatching {
+                pendingIo {
+                    val onDisk = precisePendingStore.read(owner)
+                    if (onDisk != null && onDisk.receivedAt in handledReceivedAt) precisePendingStore.delete(owner)
+                }
+            }
+        }
+    }
+
+    /** 책이 지워졌다: 그 책의 진행 중 정밀 분석 · 편집 저장을 먼저 끊고 폴더를 지운다. */
+    private suspend fun forgetPreciseBook(bookId: Int) {
+        if (preciseRequestOwner?.bookId == bookId) resetPreciseOcrState() // 소유자가 사라질 때만 요청을 끊는다
+        if (preciseOwner?.bookId == bookId) {
+            pendingEditJob?.cancel()
+            precisePending.value = null
+        }
+        runCatching { pendingIo { precisePendingStore.deleteBook(bookId) } }
+    }
+
+    /** 앱 시작 1회: DB에 없는 책 · 기록의 보류 파일 정리. DB 조회가 실패하면(예외) 아무것도 지우지 않는다. */
+    internal suspend fun sweepOrphanPrecisePending(
+        loadIds: suspend () -> Pair<Set<Int>, Map<Int, Set<Int>>> = {
+            val books = repository.allBooks.first()
+            val diaries = repository.allDiaries.first()
+            books.map { it.id }.toSet() to diaries.groupBy { it.bookId }.mapValues { (_, d) -> d.map { it.id }.toSet() }
+        }
+    ): Int {
+        // 조회가 실패하면 빈 목록으로 넘기지 않는다(전부 지워진다) — 다음 시작으로 미룬다
+        val (books, byBook) = try { loadIds() } catch (e: CancellationException) { throw e } catch (e: Exception) { return 0 }
+        return pendingIo { precisePendingStore.sweep(books, byBook) }
     }
 
     /**
@@ -1125,7 +1265,10 @@ class ReadingViewModel @JvmOverloads constructor(
         cropLeft: Float,
         cropTop: Float,
         cropRight: Float,
-        cropBottom: Float
+        cropBottom: Float,
+        /** 화면이 넘기는 소유자(책 · 기록). 넘기면 이것으로 정한다 — 범위 상태에 기대지 않아 파일에 못 남기는 길이 없다. */
+        bookId: Int? = null,
+        diaryId: Int? = null
     ) {
         // stateIn 파생값이 아니라 원천 상태를 직접 본다(동의 토글 직후의 지연에 영향받지 않게)
         if (!(geminiKeyRegistered.value && geminiPhotoConsent.value)) {
@@ -1133,8 +1276,34 @@ class ReadingViewModel @JvmOverloads constructor(
             return
         }
         if (anyOcrRunning()) return
+        val owner = if (bookId != null) PrecisePendingStore.Owner(bookId, diaryId) else preciseOwner // 없으면(시험 등) 파일에 남기지 않는다
+        preciseRequestOwner = owner // 소유자 키는 요청한 순간 정한다(LC 게이트 2)
+        val requestToken = preciseScopeToken
+        preciseRequestToken = requestToken
         cancelPreselect() // 정밀 결과로 바꿀 수 있으므로 앞선 기본 인식의 미리 선택은 비운다
-        preciseJob = runOcrPipeline(preciseOcrState, preciseExtractor, imageUri, rotationDegrees, flipped, cropLeft, cropTop, cropRight, cropBottom)
+        preciseJob = runOcrPipeline(preciseOcrState, preciseExtractor, imageUri, rotationDegrees, flipped, cropLeft, cropTop, cropRight, cropBottom) { text ->
+            // 성공한 결과만 남긴다(오류면 앞 결과 그대로). 화면 상태보다 파일이 먼저 — 그 사이 프로세스가 죽어도 남게.
+            val receivedAt = System.currentTimeMillis()
+            if (owner == null) return@runOcrPipeline true
+            // 같은 소유자가 화면에 떠 있어도 요청한 폼이 아니면(같은 책의 다른 새 기록) «이 화면에서 받음»이 아니다(LC 재게이트 차단 1):
+            // 칸에는 보이되(제목 = «다른 새 기록에서 받은 결과») Success를 내보내지 않아 그 폼의 «받음 · 저장 때 지움» 목록에 들지 않는다.
+            val shown = preciseOwner == owner
+            val here = shown && preciseScopeToken == requestToken
+            if (shown) pendingEditJob?.cancel()
+            // 파일 쓰기 실패(저장 공간 등)로 앱이 죽거나 결과를 잃지 않는다 — 메모리 칸에는 남기고 화면이 알린다
+            val persisted = try {
+                pendingIo { precisePendingStore.write(owner, PrecisePendingStore.Pending(receivedAt, text)) }
+                true
+            } catch (e: CancellationException) {
+                throw e // 책 삭제 · 복원으로 끊긴 요청은 메모리에도 되살리지 않는다
+            } catch (e: Exception) {
+                false
+            }
+            preciseLastPersisted.value = persisted
+            // 떠난 화면의 결과는 파일에만 둔다. 같은 소유자를 연 다른 폼에는 칸으로만 보인다
+            if (shown) precisePending.value = PrecisePending(owner, receivedAt, text)
+            here // 다른 화면으로 넘어갔으면 그 화면에 «남겼어요»를 띄우지 않는다
+        }
     }
 
     fun resetPreciseOcrState() {
@@ -1185,6 +1354,9 @@ class ReadingViewModel @JvmOverloads constructor(
          */
         private val photoIoMutex = Mutex()
         private val photoSweepStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+        /** 정밀 분석 보류 파일 쓰기 · 지우기 · 정리 직렬화(프로세스 단위 — ViewModel이 둘일 수 있다). */
+        private val pendingMutex = Mutex()
+        internal const val PENDING_EDIT_DEBOUNCE_MS = 500L
 
         const val NO_TEXT_MESSAGE = "글자를 찾지 못했어요. 더 밝게, 더 가까이 찍어 다시 시도하거나 직접 입력해 주세요."
         const val ENGINE_ERROR_MESSAGE = "글자 인식 중 오류가 났어요. 다시 시도하거나 직접 입력해 주세요."
