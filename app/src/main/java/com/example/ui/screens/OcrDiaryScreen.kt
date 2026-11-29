@@ -91,7 +91,7 @@ import java.util.Locale
 internal const val EXTRACTED_TEXT_MIN_LINES = 6
 internal const val EXTRACTED_TEXT_MAX_LINES = 12
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun OcrDiaryScreen(
     viewModel: ReadingViewModel,
@@ -107,11 +107,6 @@ fun OcrDiaryScreen(
     val preciseState by viewModel.preciseOcrState.collectAsState()
     val preciseAvailable by viewModel.preciseAnalysisAvailable.collectAsState()
     val precisePending by viewModel.precisePending.collectAsState()
-    var showPrecisePending by rememberSaveable(key = "$formKey/precisePendingShown") { mutableStateOf(true) }
-    val precisePendingBring = remember { BringIntoViewRequester() }
-    // 이 화면에서 받았거나 바꾸기 · 덧붙이기로 쓴 결과의 받은 시각. 저장 때 이것만 지운다(LC 게이트 1-나).
-    var handledReceivedAt by rememberSaveable(key = "$formKey/preciseHandled") { mutableStateOf(ArrayList<Long>()) }
-    fun markPreciseHandled(at: Long) { if (at !in handledReceivedAt) handledReceivedAt = ArrayList(handledReceivedAt + at) }
     var showPreciseConfirm by remember { mutableStateOf(false) }
 
     val currentBook = loadedBooks?.find { it.id == bookId }
@@ -121,6 +116,11 @@ fun OcrDiaryScreen(
     // 화면 위치도 함께 복원되므로(MainActivity) 같은 책·같은 기록의 폼에만 이어진다. inputs는 복원 때 검증되지 않아 저장 키에 넣는다.
     // 토큰은 진입마다 새로 만들고 복원 때만 이어지므로, 번들에 남은 옛 입력이 나중에 연 폼으로 들어오지 않는다.
     val formKey = remember(bookId, diaryId) { "ocr_form/${viewModel.diaryFormToken.value}/$bookId/$diaryId" }
+    var showPrecisePending by rememberSaveable(key = "$formKey/precisePendingShown") { mutableStateOf(true) }
+    val precisePendingBring = remember { BringIntoViewRequester() }
+    // 이 화면에서 받았거나 바꾸기 · 덧붙이기로 쓴 결과의 받은 시각. 저장 때 이것만 지운다(LC 게이트 1-나).
+    var handledReceivedAt by rememberSaveable(key = "$formKey/preciseHandled") { mutableStateOf(ArrayList<Long>()) }
+    fun markPreciseHandled(at: Long) { if (at !in handledReceivedAt) handledReceivedAt = ArrayList(handledReceivedAt + at) }
     var pageStr by rememberSaveable(key = "$formKey/page") { mutableStateOf("") }
     var extractedText by rememberSaveable(key = "$formKey/text") { mutableStateOf("") }
     // 마지막 인식의 틀 안 전체 글. 밑줄 어절이 있으면 편집창은 그 어절만으로 시작하고, 전체 글은 접힌 «원문 전체»로 내려간다.

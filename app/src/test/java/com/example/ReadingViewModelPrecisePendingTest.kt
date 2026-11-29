@@ -54,9 +54,7 @@ class ReadingViewModelPrecisePendingTest {
   }
 
   private fun viewModel(precise: TextExtractor = FakeExtractor(OcrOutcome.Text("paid result"))): ReadingViewModel =
-    viewModels.keep(
-      ReadingViewModel(app, FakeExtractor(OcrOutcome.NoText), precise, InternalDiaryPhotoStore(app), store) { true }
-    )
+    viewModels.keep(ReadingViewModel(app, FakeExtractor(OcrOutcome.NoText), precise, InternalDiaryPhotoStore(app), store) { true })
 
   private fun awaitUntil(timeoutMs: Long = 5_000, condition: () -> Boolean) {
     val deadline = System.currentTimeMillis() + timeoutMs
