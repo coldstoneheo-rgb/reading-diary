@@ -12,7 +12,7 @@
 ## 다음 창 인계(reading-diary-3a → 다음 · 2026-11-29 12:3x · 이 절이 정본)
 
 1. main = **16a18c9**(#117 점검 앱 접미사 · #118 공용 TestRule). 3번째 빌드 «올릴 커밋»은 main head 어디서 서명해도 release 산출물이 52c7e8a와 같다(#117 · #118은 r8Debug 블록 · 시험만).
-2. **#119**(#114 후속 · head eec1352 · ready): ㉠ ㉢ ㉣(위 끝 0.8H · 측정 표는 PR 본문) · critic 8/10 PASS 반영 · CI pass · LC 게이트 요청함 → «머지 가»를 받으면 `--match-head-commit eec13523478c56b4c9e2cc1c15a518e69da1e381`로 머지 위임. ㉡은 합성 견본만(LC 수용).
+2. **#119 머지 22128eb**(#114 후속 ㉠ ~ ㉣ · 위 끝 0.8H · critic 8/10 · LC PASS · CI pass). main = 22128eb.
 3. **#116**(네모 · 동그라미 · draft · 워크트리 `enclose4` head e7fb43e · CI pass): 변형 8행(윗줄 · 아랫줄 지우기 0.45H / 안 지움 · 위아래 띠 80% · 어두움 0.25 · 조합) + 놓친 어절 잉크 창 PNG(`RD_SPIKE_OUT/enclosure/` · 레포 밖)를 넣었다. **측정은 아직** — `RD_SPIKE_OUT='<기준 자료 부모 폴더>/golden-user-20261128/_overlay' bash scripts/measure-golden.sh '<기준 자료 부모 폴더>'`(경로는 **Windows 꼴(드라이브 문자:/…)** — git bash 꼴(/드라이브/…)로 넘기면 Java가 폴더를 못 찾고 측정 없이 통과한다). 각 묶음 `_results/measure.md`의 «둘레 다듬기 변형» 표 → u02 6 중 4 이상 + 기준 11장 · u01 · 테스터 오검출 0인 행이 있으면 기본값으로 · 게이트 요청 / 없으면 잉크 창 PNG를 보고 까닭 표로 draft 유지.
 4. **#120**(스캔 측정 · draft · 워크트리 `scan-measure` · CI pass): 빌드 타입 `scanMeasure`(debug 코드 · 접미사 `.scan` · «문장서랍 스캔»). 남음: 메인 체크아웃이 아니어도 된다(디버그 키는 `debugConfig` → 루트 `debug.keystore` 필요 — 워크트리 복사는 이 창 권한에서 거부됐다 → **#120 머지 뒤 메인 체크아웃**에서 `gradle :app:assembleScanMeasure` → badging(`…readingdiary.scan` · «문장서랍 스캔») → Drive apk 폴더 `reading-diary-scan-<SHA>.apk` → 위 «사용자 확인» 2번을 LC로.
 5. 운영: gradle은 시작 직전 여유 4GB 이상 · 시작/끝 LC 1줄 · 묶음 끝마다 자기 GradleDaemon만 PID로 내린다(`gradlew --stop` 금지 · 워커 0 확인). 팩폭관상 창의 K-FACE 계산 중에는 LC «잠깐». 워크트리 잔여(작업 중): `bend-params` · `enclose4` · `scan-measure` · `report-4`.
@@ -22,7 +22,7 @@
 - [x] 1. 계획 REPLY — 수용 · 순서 ① TestRule ② #114 관찰 ③ #116 ④ 측정용 빌드 ⑤ REPORT
 - [x] 2. 서명 뒤 길 — 트랙으로는 없음(내부 테스트 옵트인 = 비공개 테스트 못 받음) → 대안: 점검 앱을 Play 설치본 옆에 깔기. **#117 머지 496dda3**(r8Debug 패키지 접미사 `.r8check` · 이름 «문장서랍 점검») → 점검 APK Drive 복사 · 사용자 손 3줄 LC 전달
 - [x] 3. 공용 TestRule — **#118 머지 16a18c9** · 전체 3회 600개 실패 0(run1 · run2 d5e2d67 · run3 60b90f4 · 연속 아님 = 11:48 메모리 강제 종료) · critic 7/10 PASS 반영 · LC PASS · CI pass
-- [~] 4. #114 관찰 — **PR #119** head 8c9a163 · ㉠ Params · ㉢ select 수준 합성 휜 줄 · ㉡ 합성 견본만(LC 수용) · ㉣ 위 끝 0.8H(8묶음 비악화 · 0.6H는 u02 틀 오검출 +1이라 버림) → critic · CI · 게이트
+- [x] 4. #114 관찰 — **#119 머지 22128eb** · ㉠ Params · ㉢ select 수준 합성 휜 줄 · ㉡ 합성 견본만(LC 수용) · ㉣ 위 끝 0.8H(8묶음 비악화 · 0.6H는 u02 틀 오검출 +1이라 버림) · critic 8/10 · LC PASS
 - [~] 5. #116 다듬기 — 검출기에서 잉크 창 떼기(`inkWindow`) · 변형 8행 · 놓친 어절 잉크 지도(레포 밖) → 측정 대기
 - [~] 6. 측정용 빌드 — 가지 `feat/scan-measure-debug-build`: 디버그 빌드에만 문서 스캐너(16.0.0) · 설정 맨 아래 «개발용 · 스캔 측정» 카드(기본 지우기 없음 BASE · 필터 · 전체) → 다운로드/문장서랍-스캔/scan-<모드>-<시각>.jpg → 빌드 대기
 - [x] 7. REPORT · WORKLOG · AGENT_STATUS + 인계(컨텍스트 약 50% · 다음 창 인계 절)
