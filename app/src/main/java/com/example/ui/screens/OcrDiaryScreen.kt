@@ -22,6 +22,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -103,6 +106,12 @@ fun OcrDiaryScreen(
     val ocrState by viewModel.ocrState.collectAsState()
     val preciseState by viewModel.preciseOcrState.collectAsState()
     val preciseAvailable by viewModel.preciseAnalysisAvailable.collectAsState()
+    val precisePending by viewModel.precisePending.collectAsState()
+    var showPrecisePending by rememberSaveable(key = "$formKey/precisePendingShown") { mutableStateOf(true) }
+    val precisePendingBring = remember { BringIntoViewRequester() }
+    // 이 화면에서 받았거나 바꾸기 · 덧붙이기로 쓴 결과의 받은 시각. 저장 때 이것만 지운다(LC 게이트 1-나).
+    var handledReceivedAt by rememberSaveable(key = "$formKey/preciseHandled") { mutableStateOf(ArrayList<Long>()) }
+    fun markPreciseHandled(at: Long) { if (at !in handledReceivedAt) handledReceivedAt = ArrayList(handledReceivedAt + at) }
     var showPreciseConfirm by remember { mutableStateOf(false) }
 
     val currentBook = loadedBooks?.find { it.id == bookId }
@@ -365,15 +374,37 @@ fun OcrDiaryScreen(
     // 편집창 글을 한 번에 바꾸는 동작(줄바꿈 해제 · 전체 지우기 · 원문 전체로 바꾸기)은 되돌리기 스낵바를 띄운다. 편집창 글만 되돌린다.
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
-    fun replaceTextWithUndo(newText: String, message: String) {
+    fun replaceTextWithUndo(newText: String, message: String, clearFullText: Boolean = false) {
         val before = extractedText
-        if (newText == before) return
+        val fullBefore = ocrFullText
+        if (newText == before && !(clearFullText && fullBefore.isNotEmpty())) return
         extractedText = newText
+        // 정밀 결과로 바꾸면 온디바이스 원문을 «원문 전체»로 남기지 않는다(덜 정확한 판독이 원문처럼 보이지 않게). 되돌리면 둘 다 돌아온다.
+        if (clearFullText) {
+            ocrFullText = ""
+            viewModel.clearOcrError()
+        }
         snackbarScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(message, actionLabel = "되돌리기", duration = SnackbarDuration.Long)
             // 그 사이 사용자가 글을 또 고쳤으면 되돌리지 않는다(새로 친 글을 덮지 않게).
-            if (result == SnackbarResult.ActionPerformed && extractedText == newText) extractedText = before
+            if (result == SnackbarResult.ActionPerformed && extractedText == newText) {
+                extractedText = before
+                if (clearFullText && ocrFullText.isEmpty()) ocrFullText = fullBefore
+            }
+        }
+    }
+    // 정밀 분석 결과 칸 지우기: ViewModel이 파일을 바로 지운다. 실행 취소는 쥔 글로 다시 쓴다(설계 PRECISE-RESULT-KEEP §2-2).
+    fun deletePrecisePendingWithUndo() {
+        val deleted = viewModel.deletePrecisePending() ?: return
+        snackbarScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                "정밀 분석 결과를 지웠어요 — 이 알림이 사라지면 되살릴 수 없어요",
+                actionLabel = "실행 취소",
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.restorePrecisePending(deleted)
         }
     }
     // «자르기 처음대로»: 틀을 사진 전체로 돌리고 되돌리기 스낵바를 띄운다. 그 사이 사진이 바뀌었거나 틀을 또 움직였으면 되돌리지 않는다.
@@ -402,7 +433,12 @@ fun OcrDiaryScreen(
         AlertDialog(
             onDismissRequest = { showDiscardConfirm = false },
             title = { Text("저장하지 않고 나갈까요?") },
-            text = { Text("지금까지 적은 내용과 고른 사진이 사라집니다.") },
+            text = {
+                Text(
+                    "지금까지 적은 내용과 고른 사진이 사라집니다." +
+                        if (precisePending != null) " 정밀 분석 결과는 다음에 열 때 그대로 남아 있어요." else ""
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = { showDiscardConfirm = false; leave() },
@@ -430,7 +466,7 @@ fun OcrDiaryScreen(
     DisposableEffect(Unit) {
         viewModel.resetOcrState()
         // 정밀 분석(유료·외부 전송)은 소유자(책/일기)가 바뀔 때만 버린다. 회전 등 재생성에서는 요청과 결과가 살아남는다.
-        viewModel.enterPreciseScope("$bookId/$diaryId")
+        viewModel.enterPreciseScope(bookId, diaryId)
         onDispose {
             viewModel.resetOcrState()
             // 촬영 임시 파일은 화면을 떠날 때 지운다(ADR-002 후속 발견). 시스템이 재생성하려고 Activity를 부술 때는 지우지 않는다 —
@@ -443,11 +479,31 @@ fun OcrDiaryScreen(
         }
     }
 
-    // 정밀 분석 실패는 토스트로만 알리고 편집창은 건드리지 않는다
+    // 정밀 분석 실패는 토스트로만 알리고 편집창 · 앞 결과 칸은 건드리지 않는다.
+    // 성공은 결과가 이미 파일 · 칸에 남아 있다 — 칸을 펼쳐 보이게 하고 스낵바로 알린다(닫아서 버리는 창 없음).
     LaunchedEffect(preciseState) {
-        (preciseState as? OcrState.Error)?.let {
-            Toast.makeText(context, it.message, Toast.LENGTH_LONG).show()
-            viewModel.resetPreciseOcrState()
+        when (val state = preciseState) {
+            is OcrState.Error -> {
+                Toast.makeText(context, state.message, Toast.LENGTH_LONG).show()
+                viewModel.resetPreciseOcrState()
+            }
+            is OcrState.Success -> {
+                // 상태 비우기는 맨 끝에 — 먼저 비우면 이 LaunchedEffect가 키 변경으로 취소돼 스크롤 · 스낵바가 돌지 않는다.
+                viewModel.precisePending.value?.let { markPreciseHandled(it.receivedAt) }
+                showPrecisePending = true
+                withFrameNanos { }
+                precisePendingBring.bringIntoView()
+                snackbarScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar("정밀 분석 결과를 아래 칸에 남겼어요", actionLabel = "보기", duration = SnackbarDuration.Long)
+                    if (result == SnackbarResult.ActionPerformed) {
+                        showPrecisePending = true
+                        precisePendingBring.bringIntoView()
+                    }
+                }
+                viewModel.resetPreciseOcrState()
+            }
+            else -> Unit
         }
     }
 
@@ -580,6 +636,8 @@ fun OcrDiaryScreen(
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         ) { failedPhotos ->
+            // 저장 성공 뒤에만 보류 결과를 지운다(실패면 그대로 — 설계 §3)
+            viewModel.clearPrecisePendingAfterSave(bookId, diaryId, handledReceivedAt.toSet())
             if (pageNum > currentBook.currentPage) {
                 viewModel.updateBookProgress(currentBook.id, pageNum)
             }
@@ -1235,7 +1293,10 @@ fun OcrDiaryScreen(
                         onDismissRequest = { showPreciseConfirm = false },
                         title = { Text("사진을 Google Gemini로 보낼까요?", fontWeight = FontWeight.Bold) },
                         text = {
-                            Text("선택한 영역의 페이지 사진이 본인 키로 Google Gemini에 전송됩니다. 요금은 키 소유자에게 청구되며, 결과는 확인 후에만 편집창에 반영됩니다.")
+                            Text(
+                                "선택한 영역의 페이지 사진이 본인 키로 Google Gemini에 전송됩니다. 요금은 키 소유자에게 청구되며, 결과는 아래 «정밀 분석 결과» 칸에 남고 직접 고를 때만 편집창에 들어갑니다." +
+                                    if (precisePending != null) "\n\n지금 칸에 있는 결과는 새 결과로 바뀝니다." else ""
+                            )
                         },
                         confirmButton = {
                             TextButton(
@@ -1258,23 +1319,26 @@ fun OcrDiaryScreen(
                     )
                 }
 
-                (preciseState as? OcrState.Success)?.let { result ->
-                    AlertDialog(
-                        onDismissRequest = { viewModel.resetPreciseOcrState() },
-                        title = { Text("정밀 분석 결과", fontWeight = FontWeight.Bold) },
-                        text = { Text(result.text) },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    extractedText = result.text
-                                    ocrFullText = "" // 정밀 결과로 바꾸면 온디바이스 원문을 «원문 전체»로 남기지 않는다(덜 정확한 판독이 원문처럼 보이지 않게)
-                                    viewModel.clearOcrError()
-                                    viewModel.resetPreciseOcrState()
-                                },
-                                modifier = Modifier.testTag("precise_analysis_apply")
-                            ) { Text("이 결과로 바꾸기") }
+                precisePending?.let { pending ->
+                    PrecisePendingSection(
+                        text = pending.text,
+                        receivedAt = pending.receivedAt,
+                        fromThisScreen = pending.receivedAt in handledReceivedAt,
+                        newRecord = diaryId == null,
+                        expanded = showPrecisePending,
+                        onToggle = { showPrecisePending = !showPrecisePending },
+                        onEdit = viewModel::editPrecisePending,
+                        onReplace = {
+                            markPreciseHandled(pending.receivedAt)
+                            replaceTextWithUndo(pending.text, "밑줄 문장을 정밀 분석 결과로 바꿨어요", clearFullText = true)
                         },
-                        dismissButton = { TextButton(onClick = { viewModel.resetPreciseOcrState() }) { Text("버리기") } }
+                        onAppend = {
+                            markPreciseHandled(pending.receivedAt)
+                            val joined = if (extractedText.isBlank()) pending.text else extractedText.trimEnd() + "\n\n" + pending.text
+                            replaceTextWithUndo(joined, "정밀 분석 결과를 밑줄 문장 뒤에 덧붙였어요")
+                        },
+                        onDelete = ::deletePrecisePendingWithUndo,
+                        modifier = Modifier.bringIntoViewRequester(precisePendingBring)
                     )
                 }
             }
@@ -1373,6 +1437,56 @@ internal fun OcrErrorText(message: String) {
 }
 
 /** 틀 안 전체 글(접힘). 밑줄 어절만으로 시작한 편집창을 원문과 대조하거나 전체 글로 되돌린다. */
+/**
+ * 저장 전 정밀 분석 결과 칸(설계 PRECISE-RESULT-KEEP-2026-11). 유료 결과라 닫아서 버리는 길이 없다 — 사라지는 길은 [onDelete](실행 취소 있음)와 기록 저장뿐.
+ * 펼친 칸의 글이 곧 편집 칸이다. 동작은 아이콘 셋(바꾸기 · 덧붙이기 · 지우기).
+ */
+@Composable
+internal fun PrecisePendingSection(
+    text: String,
+    receivedAt: Long,
+    /** false = 이 화면에서 받지 않은 결과(같은 책의 다른 새 기록 · 앞서 연 화면). 지금 사진의 결과로 오인하지 않게 제목에 밝힌다. */
+    fromThisScreen: Boolean,
+    /** 새 기록 화면인지(`new` 파일은 같은 책의 새 기록끼리 나눠 쓴다). */
+    newRecord: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onEdit: (String) -> Unit,
+    onReplace: () -> Unit,
+    onAppend: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val received = remember(receivedAt) { java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.KOREA).format(java.util.Date(receivedAt)) }
+    Column(modifier = modifier.fillMaxWidth().padding(top = 4.dp).testTag("precise_pending")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onToggle, modifier = Modifier.weight(1f).testTag("precise_pending_toggle")) {
+                Text(
+                    (if (expanded) "정밀 분석 결과 접기" else "정밀 분석 결과 보기 (${text.length}자)") +
+                        when {
+                            fromThisScreen -> " · ${received}에 받음"
+                            newRecord -> " · 다른 새 기록에서 받은 결과 · $received"
+                            else -> " · 앞서 이 기록에서 받은 결과 · $received"
+                        },
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            IconAction(label = "밑줄 문장을 이 결과로 바꾸기", icon = Icons.Default.SwapVert, onClick = onReplace, modifier = Modifier.testTag("precise_pending_replace"))
+            IconAction(label = "밑줄 문장 뒤에 덧붙이기", icon = Icons.AutoMirrored.Filled.PlaylistAdd, onClick = onAppend, modifier = Modifier.testTag("precise_pending_append"))
+            IconAction(label = "정밀 분석 결과 지우기", icon = Icons.Default.DeleteOutline, onClick = onDelete, modifier = Modifier.testTag("precise_pending_delete"))
+        }
+        if (expanded) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = onEdit,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.fillMaxWidth().testTag("precise_pending_text")
+            )
+        }
+    }
+}
+
 @Composable
 private fun OcrFullTextSection(fullText: String, expanded: Boolean, onToggle: () -> Unit, onUseFullText: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
