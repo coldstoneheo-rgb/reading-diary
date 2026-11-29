@@ -283,6 +283,21 @@ class UnderlineDetectorTest {
     assertEquals(null, UnderlineDetector.bendOffsets(tall, Box(0, 40, 550, 80), 0.0, 275.0, 0, 550, 0.15))
   }
 
+  /** 휨 이동량 위 끝([UnderlineDetector.Params.bendMaxRatio]): 다듬은 뒤의 이동량을 cap × H에서 자르고, 문턱 판정은 자르기 전 값으로 한다. */
+  @Test
+  fun bendOffsets_capsTheShift_andKeysComeFromParams() {
+    val line = Box(0, 40, 550, 80) // H = 40
+    val bent = listOf(Box(0, 40, 100, 80), Box(150, 40, 250, 80), Box(300, 40, 400, 80), Box(450, 60, 550, 104)) // 끝 어절 20px(0.5H) 내려앉음 · 키 1.1H
+    val capped = UnderlineDetector.bendOffsets(bent, line, 0.0, 275.0, 0, 550, 0.15, maxShiftRatio = 0.25)!!
+    assertEquals(10.0, capped[549], 1e-9) // 20 → 0.25 × 40
+    assertEquals(null, UnderlineDetector.bendOffsets(bent, line, 0.0, 275.0, 0, 550, 0.6, maxShiftRatio = 0.1)) // 0.5H < 문턱 0.6H
+    // 키 상한을 인자로 받는다: 상한을 1.05H로 낮추면 끝 어절(키 1.1H)만 빠져 남은 평평한 세 어절에는 휨이 없다
+    assertEquals(null, UnderlineDetector.bendOffsets(bent, line, 0.0, 275.0, 0, 550, 0.15, maxWordRatio = 1.05))
+    val p = UnderlineDetector.Params()
+    assertEquals(0.7, p.bendWordMinHeightRatio, 0.0)
+    assertEquals(1.3, p.bendWordMaxHeightRatio, 0.0)
+  }
+
   @Test
   fun slopeMovingTheBandOutsideThePhoto_readsPaperNotOtherRows() {
     // 사진 위 가장자리에 붙은 줄(위 0, 아래 10) + 큰 음의 기울기: 띠 오른쪽 끝이 사진 위로 나간다(y < 1).

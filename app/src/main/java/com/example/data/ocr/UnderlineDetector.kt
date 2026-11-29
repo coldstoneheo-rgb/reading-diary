@@ -111,7 +111,21 @@ object UnderlineDetector {
          * 사용자 u02 17/13/15 → 17/8/15 · 틀 17/20/15 → 17/11/15 · 스캔 입력 두 칸 그대로. 아래로만 옮기는 까닭: 위로도 옮기면
          * 아치형 줄(가운데가 낮고 양 끝이 들린 줄) 끝에서 띠가 0.3H 올라가 밑줄을 놓쳤다(u01 맞음 6 → 5). 문턱 0.1H는 u01 오검출 +1.
          */
-        val bendMinRatio: Double = 0.15
+        val bendMinRatio: Double = 0.15,
+        /**
+         * 휨을 셀 어절의 키 하한(× 줄 높이 H). 0.7 = 문장부호 · 작은 기호 상자(키가 낮아 위 끝이 줄 위 끝보다 한참 아래)를 휨으로 읽지 않는다.
+         */
+        val bendWordMinHeightRatio: Double = 0.7,
+        /**
+         * 휨을 셀 어절의 키 상한(× H). 1.3 = 사용자 u01 · u02에서 ML Kit가 여러 줄을 합쳐 낸 어절 상자(키 약 1.37H)를 빼는 값
+         * (그 상자의 위 끝은 윗줄 글자라 휨이 아니다). 여백 손글씨 상자도 대개 이보다 크다.
+         */
+        val bendWordMaxHeightRatio: Double = 1.3,
+        /**
+         * 휨 이동량 위 끝(× H) — 다듬은 뒤 이보다 크게 옮기지 않는다. 잘못 묶인 끝 어절 하나(1H 넘게 내려앉은 상자)가 띠를 다음 줄 글자로
+         * 끌어내리는 일을 막는다. 무한대 = 위 끝 없음.
+         */
+        val bendMaxRatio: Double = Double.POSITIVE_INFINITY
     )
 
     /** [lineIndex]번 줄 아래에서 찾은 밑줄 구간(가로 픽셀 [left, right)). */
@@ -165,7 +179,10 @@ object UnderlineDetector {
             val slope = slopes?.get(idx) ?: 0.0
             val cx = (line.left + line.right) / 2.0
             val smooth = h >= params.smoothMinHeight
-            val bend = lineWords?.get(idx)?.let { bendOffsets(it, line, slope, cx, x0, x1, params.bendMinRatio) }
+            val bend = lineWords?.get(idx)?.let {
+                bendOffsets(it, line, slope, cx, x0, x1, params.bendMinRatio,
+                    params.bendWordMinHeightRatio, params.bendWordMaxHeightRatio, params.bendMaxRatio)
+            }
             // 열마다 띠를 옮기는 양(px): 직선 기울기 + (휜 줄이면) 남는 휨. 반올림은 짝수 쪽 — 측정 포트와 같은 값.
             val offs = IntArray(x1 - x0) { i ->
                 val x = x0 + i
@@ -288,19 +305,25 @@ object UnderlineDetector {
      * 남는 휨([Params.bendMinRatio]): 열 [x0, x1)마다 직선 기울기에 더할 세로 이동(px · 0 이상). 휨이 문턱보다 작거나 어절이 3개 미만이면 null.
      * 어절 «위 끝 − 줄 위 끝 − (어절 가운데 − [cx]) × [slope]»의 아래쪽(+) 몫을 어절 가운데 순으로 늘어놓아 이웃 3개 중앙값으로 다듬고
      * (양 끝 어절은 다듬지 않는다 — 휨이 가장 큰 줄 끝을 살리려고) 어절 가운데 사이를 직선으로 잇는다(줄 양 끝 밖은 끝 어절 값). 위 끝을 쓰는 까닭: 밑줄과 합쳐져 아래로 부푼 상자가 있어 아래 끝은 어절마다
-     * 흔들린다. 키가 줄 높이의 0.7배 미만(문장부호)이거나 1.3배 넘는(여러 줄을 합친 상자 · 여백 손글씨) 어절은 휨을 세지 않는다.
+     * 흔들린다. 키가 줄 높이의 [minWordRatio]배 미만(문장부호)이거나 [maxWordRatio]배 넘는(여러 줄을 합친 상자 · 여백 손글씨) 어절은 휨을 세지 않는다
+     * (값의 까닭은 [Params.bendWordMinHeightRatio] · [Params.bendWordMaxHeightRatio]). 다듬은 이동량은 [maxShiftRatio] × H에서 자른다([Params.bendMaxRatio]).
      */
-    fun bendOffsets(words: List<Box>, line: Box, slope: Double, cx: Double, x0: Int, x1: Int, minRatio: Double): DoubleArray? {
+    fun bendOffsets(
+        words: List<Box>, line: Box, slope: Double, cx: Double, x0: Int, x1: Int, minRatio: Double,
+        minWordRatio: Double = 0.7, maxWordRatio: Double = 1.3, maxShiftRatio: Double = Double.POSITIVE_INFINITY
+    ): DoubleArray? {
         val h = line.height
         if (minRatio < 0 || h <= 0) return null
-        val ws = words.filter { it.height >= 0.7 * h && it.height <= 1.3 * h }.sortedBy { it.left + it.right }
+        val ws = words.filter { it.height >= minWordRatio * h && it.height <= maxWordRatio * h }.sortedBy { it.left + it.right }
         if (ws.size < 3) return null
         val xs = ws.map { (it.left + it.right) / 2.0 }
         val raw = ws.map { maxOf(0.0, (it.top - line.top) - (((it.left + it.right) / 2.0) - cx) * slope) }
-        val r = raw.indices.map { i ->
+        val smoothed = raw.indices.map { i ->
             if (i == 0 || i == raw.lastIndex) raw[i] else listOf(raw[i - 1], raw[i], raw[i + 1]).sorted()[1]
         }
-        if (r.max() < minRatio * h) return null
+        if (smoothed.max() < minRatio * h) return null
+        val cap = maxShiftRatio * h
+        val r = smoothed.map { minOf(it, cap) }
         return DoubleArray(x1 - x0) { k ->
             val x = (x0 + k).toDouble()
             when {
