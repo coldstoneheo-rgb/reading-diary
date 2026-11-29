@@ -338,4 +338,50 @@ class ReadingViewModelPrecisePendingTest {
 
     assertEquals("paid result", store.read(Owner(7, 3))?.text) // 유료 결과가 어디에도 안 남는 길 0
   }
+
+  @Test
+  fun resultArrivingAfterAnotherNewRecordOpened_isShownAsNotFromThatForm_andSurvivesItsSave() = runTest(dispatcher) {
+    // LC 재게이트 차단 1: A에서 보내고 나감 → 결과 전에 같은 책의 새 기록 B를 엶 → 결과 도착
+    val gated = GatedExtractor()
+    val vm = viewModel(gated)
+    vm.enterPreciseScope(7, null, "form-A")
+    vm.analyze()
+    settle()
+    vm.leavePreciseScope("form-A")
+    vm.enterPreciseScope(7, null, "form-B")
+    settle()
+    gated.gate.complete(Unit)
+    awaitUntil { vm.precisePending.value != null }
+    settle()
+
+    assertEquals("late paid result", vm.precisePending.value?.text) // B에도 칸으로 보인다
+    // Success를 내보내지 않으므로 B 화면은 이 결과를 «이 화면에서 받음» 목록에 넣지 않는다 → 제목 = «다른 새 기록에서 받은 결과»
+    assertEquals(OcrState.Idle, vm.preciseOcrState.value)
+
+    // B를 결과를 쓰지 않고 저장 → B가 다룬 받은 시각은 없다 → 파일이 남는다(A 나가기 창의 약속)
+    vm.clearPrecisePendingAfterSave(7, null, handledReceivedAt = emptySet())
+    settle()
+    assertEquals("late paid result", store.read(Owner(7, null))?.text)
+  }
+
+  @Test
+  fun changingThePhoto_leavesTheCardAlone() = runTest(dispatcher) {
+    // LC 재게이트 차단 2: 화면의 clearShownPhoto는 VM에서 이 둘만 부른다(아래 소스 고정) — 어느 쪽도 칸을 건드리지 않는다
+    val vm = viewModel()
+    vm.enterPreciseScope(7, null, "form-A")
+    vm.analyze()
+    awaitUntil { vm.precisePending.value != null }
+
+    vm.clearUnderlinePreselect()
+    vm.clearOcrError()
+    vm.resetOcrState()
+    settle()
+
+    assertEquals("paid result", vm.precisePending.value?.text)
+    assertEquals("paid result", store.read(Owner(7, null))?.text)
+
+    val screen = java.io.File("src/main/java/com/example/ui/screens/OcrDiaryScreen.kt").readText()
+    val clearShownPhoto = screen.substringAfter("fun clearShownPhoto() {").substringBefore("fun showNewPhoto(")
+    org.junit.Assert.assertFalse("사진 바꾸기가 정밀 분석 칸을 건드린다", clearShownPhoto.contains("precise", ignoreCase = true))
+  }
 }

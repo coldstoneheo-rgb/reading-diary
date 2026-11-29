@@ -1132,6 +1132,8 @@ class ReadingViewModel @JvmOverloads constructor(
     private var preciseRequestOwner: PrecisePendingStore.Owner? = null
     /** 지금 정밀 분석 범위를 가진 폼(diaryFormToken 기반 formKey). [leavePreciseScope]는 이 폼만 비운다. */
     private var preciseScopeToken: String? = null
+    /** 도는 요청을 보낸 폼. 결과가 왔을 때 그 폼이 아직 범위를 가질 때만 «이 화면에서 받음»(Success)으로 내보낸다. */
+    private var preciseRequestToken: String? = null
 
     /** 저장 전 정밀 분석 결과(파일과 같은 내용). 화면의 «정밀 분석 결과» 칸이 그린다. null = 칸 없음. */
     data class PrecisePending(val owner: PrecisePendingStore.Owner, val receivedAt: Long, val text: String)
@@ -1276,13 +1278,18 @@ class ReadingViewModel @JvmOverloads constructor(
         if (anyOcrRunning()) return
         val owner = if (bookId != null) PrecisePendingStore.Owner(bookId, diaryId) else preciseOwner // 없으면(시험 등) 파일에 남기지 않는다
         preciseRequestOwner = owner // 소유자 키는 요청한 순간 정한다(LC 게이트 2)
+        val requestToken = preciseScopeToken
+        preciseRequestToken = requestToken
         cancelPreselect() // 정밀 결과로 바꿀 수 있으므로 앞선 기본 인식의 미리 선택은 비운다
         preciseJob = runOcrPipeline(preciseOcrState, preciseExtractor, imageUri, rotationDegrees, flipped, cropLeft, cropTop, cropRight, cropBottom) { text ->
             // 성공한 결과만 남긴다(오류면 앞 결과 그대로). 화면 상태보다 파일이 먼저 — 그 사이 프로세스가 죽어도 남게.
             val receivedAt = System.currentTimeMillis()
             if (owner == null) return@runOcrPipeline true
-            val here = preciseOwner == owner
-            if (here) pendingEditJob?.cancel()
+            // 같은 소유자가 화면에 떠 있어도 요청한 폼이 아니면(같은 책의 다른 새 기록) «이 화면에서 받음»이 아니다(LC 재게이트 차단 1):
+            // 칸에는 보이되(제목 = «다른 새 기록에서 받은 결과») Success를 내보내지 않아 그 폼의 «받음 · 저장 때 지움» 목록에 들지 않는다.
+            val shown = preciseOwner == owner
+            val here = shown && preciseScopeToken == requestToken
+            if (shown) pendingEditJob?.cancel()
             // 파일 쓰기 실패(저장 공간 등)로 앱이 죽거나 결과를 잃지 않는다 — 메모리 칸에는 남기고 화면이 알린다
             val persisted = try {
                 pendingIo { precisePendingStore.write(owner, PrecisePendingStore.Pending(receivedAt, text)) }
@@ -1293,8 +1300,8 @@ class ReadingViewModel @JvmOverloads constructor(
                 false
             }
             preciseLastPersisted.value = persisted
-            // 떠난 화면의 결과는 파일에만 둔다. 파일에도 못 남겼으면(드묾) 지금 화면이 같은 소유자일 때만 메모리로 보인다
-            if (here) precisePending.value = PrecisePending(owner, receivedAt, text)
+            // 떠난 화면의 결과는 파일에만 둔다. 같은 소유자를 연 다른 폼에는 칸으로만 보인다
+            if (shown) precisePending.value = PrecisePending(owner, receivedAt, text)
             here // 다른 화면으로 넘어갔으면 그 화면에 «남겼어요»를 띄우지 않는다
         }
     }
