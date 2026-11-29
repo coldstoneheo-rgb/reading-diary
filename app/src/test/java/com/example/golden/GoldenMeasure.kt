@@ -137,6 +137,16 @@ object GoldenMeasure {
         }
     }
 
+    /** 후보 ① · ② 측정 표([EnclosureStages.CANDIDATES]) — 맞음/정답 수 · 오검출(본문 안 틀린 어절 + 본문 밖 켠 엔진 어절). 수만. */
+    private fun appendCandidates(sb: StringBuilder, enclosure: List<Pair<String, EnclosureMeasure.Result>>) {
+        sb.append("\n### 후보 ① 세로 기둥 · ② 닫힌 고리(측정 전용 · 기본값 off · 맞음/정답 · 오검출)\n\n")
+        sb.append("| 행 | ${enclosure.joinToString(" | ") { it.first }} | 합계 |\n|---|${enclosure.joinToString("") { "---|" }}---|\n")
+        for ((n, _) in EnclosureStages.CANDIDATES) {
+            val cells = enclosure.map { (it.second.candidateScore[n] ?: (0 to 0)) to it.second.truthCount }
+            sb.append("| $n | ${cells.joinToString(" | ") { (s, tc) -> "${s.first}/$tc · 오${s.second}" }} | ${cells.sumOf { it.first.first }}/${cells.sumOf { it.second }} · 오${cells.sumOf { it.first.second }} |\n")
+        }
+    }
+
     fun run(dir: File, spikeOut: File? = null): Report {
         val sb = StringBuilder("# 기준 자료 측정 — <기준 자료 폴더>(경로는 싣지 않는다 — 이 표는 PR·메시지에 옮길 수 있다)\n\n")
         val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".golden.txt") }?.sortedBy { it.name }.orEmpty()
@@ -351,6 +361,7 @@ object GoldenMeasure {
                 sb.append("| $name | ${rs.sumOf { it.tp }}/${rs.sumOf { it.fp }}/${rs.sumOf { it.fn }} | ${rs.sumOf { it.lit }} | ${why.entries.joinToString(" · ") { "${it.key} ${it.value}" }.ifEmpty { "—" }} |\n")
             }
             appendTopEdgeStages(sb, enclosure)
+            appendCandidates(sb, enclosure)
         }
         sb.append("\n«⚠» 행은 수치가 없고 합계에서 빠진다 — 합계 분모는 «⚠» 없는 행의 맞음+오검출 · 맞음+미검출만 더한다(뺀 장 수를 합계 옆에 적는다).\n")
         sb.append("\n어절별 상세 = 같은 폴더 `_results/details.md`(레포 밖에만).\n")

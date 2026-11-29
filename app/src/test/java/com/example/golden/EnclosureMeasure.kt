@@ -22,6 +22,10 @@ object EnclosureMeasure {
         val controlRuns: List<Pair<Double, Double>> = emptyList(),
         /** 한 가지씩 푼 변형([EnclosureStages.RELAX]) → (맞음, 오검출 = 본문 안 틀린 어절 + 본문 밖 켠 엔진 어절). */
         val relaxScore: Map<String, Pair<Int, Int>> = emptyMap(),
+        /** 후보 ① · ② 측정 행([EnclosureStages.CANDIDATES]) → (맞음, 오검출 — [relaxScore]와 같은 셈). */
+        val candidateScore: Map<String, Pair<Int, Int>> = emptyMap(),
+        /** 둘레 정답 어절 수(맞음 n / 이 수). */
+        val truthCount: Int = 0,
     )
 
     /** 다듬기 변형(측정 표에 나란히). 첫 행 = 지금 기본값. */
@@ -112,12 +116,14 @@ object EnclosureMeasure {
         }
         val bodyWords = match.filterNotNull().flatMap { lines[it].words }.toSet()
         val control = (bodyWords - truthEngine).mapNotNull { EnclosureStages.analyze(gray, w, h, boxes, it, lineH[it])?.let { r -> r.rawRunH to r.erasedRunH } }
-        val relax = EnclosureStages.RELAX.associate { (name, k) ->
+        fun score(k: EnclosureStages.Knobs): Pair<Int, Int> {
             val on = BooleanArray(boxes.size) { EnclosureStages.probeWith(gray, w, h, boxes, it, lineH[it], k) == EnclosureDetector.Probe.ENCLOSED }
             val pr = predictedOf(on)
-            name to ((pr intersect t).size to ((pr - t).size + on.indices.count { on[it] && it !in bodyWords }))
+            return (pr intersect t).size to ((pr - t).size + on.indices.count { on[it] && it !in bodyWords })
         }
-        return Result((predicted intersect t).size, (predicted - t).size, missed.size, lit.count { it }, why, stages, control, relax)
+        val relax = EnclosureStages.RELAX.associate { (name, k) -> name to score(k) }
+        val candidates = EnclosureStages.CANDIDATES.associate { (name, k) -> name to score(k) }
+        return Result((predicted intersect t).size, (predicted - t).size, missed.size, lit.count { it }, why, stages, control, relax, candidates, t.size)
     }
 
     private fun drawWindow(gray: IntArray, w: Int, h: Int, boxes: List<com.example.data.ocr.UnderlineDetector.Box>, i: Int, lh: Int, p: EnclosureDetector.Params, out: File) {

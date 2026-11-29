@@ -23,7 +23,28 @@ object EnclosureStages {
         val topSpan: Double = p.sideSpan,
         val eraseOwn: Boolean = true,
         val ignoreBorder: Boolean = false,
+        /** 후보 ①: 자기 상자를 위아래로 가로지르는 세로 잉크 기둥을 지우지 않고 «옆 변»으로 센다([pillars]). */
+        val pillar: Boolean = false,
+        /** 후보 ②: 자기 상자를 지우지 않은 잉크에서 그 어절 가운데를 품은 닫힌 종이 구멍을 찾는다([hasHole]). */
+        val hole: Boolean = false,
     )
+
+    /**
+     * 후보 ① · ② 측정 행(측정 전용 · 기본값 off · 앱 경로 0). {기본 · ① · ② · ①+②} × 어두움 {0.35 · 0.25 · 0.20}.
+     * 첫 행 = 지금 기본값과 같은 판정([EnclosureDetector.probe]와 같은 계산).
+     */
+    val CANDIDATES: List<Pair<String, Knobs>> = EnclosureDetector.Params().let { d ->
+        listOf(0.35, 0.25, 0.20).flatMap { dark ->
+            val p = d.copy(darkRatio = dark)
+            val s = " · 어두움 ${"%.2f".format(java.util.Locale.ROOT, dark)}"
+            listOf(
+                "기본$s" to Knobs(p),
+                "①$s" to Knobs(p, pillar = true),
+                "②$s" to Knobs(p, hole = true),
+                "①+②$s" to Knobs(p, pillar = true, hole = true),
+            )
+        }
+    }
 
     /** 한 가지씩 푼 변형. 이름은 표 머리에 그대로 쓴다. */
     val RELAX: List<Pair<String, Knobs>> = EnclosureDetector.Params().let { d ->
@@ -47,7 +68,8 @@ object EnclosureStages {
         val centerHit: Boolean, val base: EnclosureDetector.Probe, val relaxed: Map<String, EnclosureDetector.Probe>,
     )
 
-    private class Win(val l: Int, val t: Int, val w: Int, val h: Int, val raw: BooleanArray, val ink: BooleanArray)
+    /** [otherLine] = 윗줄 · 아랫줄 어절 상자의 지운 안쪽(후보 ②가 구멍이 이웃 줄로 번졌는지 본다). */
+    private class Win(val l: Int, val t: Int, val w: Int, val h: Int, val raw: BooleanArray, val ink: BooleanArray, val otherLine: BooleanArray)
 
     /** [EnclosureDetector.inkWindow]와 같은 계산에 손잡이를 더한 것 — 지우기 전 잉크([Win.raw])도 함께 낸다. */
     private fun window(gray: IntArray, width: Int, height: Int, words: List<Box>, i: Int, h: Int, k: Knobs): Win? {
@@ -76,17 +98,26 @@ object EnclosureStages {
         val holes = words.withIndex().filter { (j, it) -> (k.eraseOwn || j != i) && it.right > l && it.left < r && it.bottom > t && it.top < bt }
             .map { (_, it) ->
                 val cy = (it.top + it.bottom) / 2
-                val v = if (cy in b.top until b.bottom) edge else maxOf(edge, other)
-                Box(it.left + edge, it.top + v, it.right - edge, it.bottom - v)
+                val same = cy in b.top until b.bottom
+                val v = if (same) edge else maxOf(edge, other)
+                Box(it.left + edge, it.top + v, it.right - edge, it.bottom - v) to same
             }
-            .filter { it.width > 0 && it.height > 0 }
+            .filter { it.first.width > 0 && it.first.height > 0 }
         val raw = BooleanArray(ww * wh) { q -> (paper - vals[q]).toDouble() / delta >= p.darkRatio }
+        val otherLine = BooleanArray(ww * wh)
         val ink = BooleanArray(ww * wh) { q ->
             val x = l + q % ww
             val y = t + q / ww
-            raw[q] && holes.none { x >= it.left && x < it.right && y >= it.top && y < it.bottom }
+            var erased = false
+            for ((hb, same) in holes) {
+                if (x >= hb.left && x < hb.right && y >= hb.top && y < hb.bottom) {
+                    erased = true
+                    if (!same) otherLine[q] = true
+                }
+            }
+            raw[q] && !erased
         }
-        return Win(l, t, ww, wh, raw, ink)
+        return Win(l, t, ww, wh, raw, ink, otherLine)
     }
 
     /**
@@ -124,7 +155,19 @@ object EnclosureStages {
         val p = k.p
         val b = words[i]
         val win = window(gray, width, height, words, i, h, k) ?: return EnclosureDetector.Probe.NO_CONTRAST
-        val l = win.l; val t = win.t; val ww = win.w; val wh = win.h; val ink = win.ink
+        val l = win.l; val t = win.t; val ww = win.w; val wh = win.h
+        // 자기 상자를 지우지 않은 잉크(후보 ① 기둥 찾기 · 후보 ② 구멍 찾기)
+        val full = if (k.pillar || k.hole) window(gray, width, height, words, i, h, k.copy(eraseOwn = false)) else null
+        val pil = if (k.pillar && full != null) pillars(full, b, h) else emptyList()
+        val pilTol = maxOf(1, (0.1 * h).toInt())
+        val ink = if (pil.isEmpty() || full == null) win.ink else win.ink.copyOf().also { m ->
+            for (r in pil) for (x in maxOf(l, r.first - pilTol)..minOf(l + ww - 1, r.last + pilTol)) for (y in maxOf(t, b.top) until minOf(t + wh, b.bottom)) {
+                val q = (y - t) * ww + (x - l)
+                if (full.ink[q]) m[q] = true
+            }
+        }
+        fun pillarOf(x: Int, y: Int): Int = if (y < b.top || y >= b.bottom) -1 else pil.indexOfFirst { x >= it.first - pilTol && x <= it.last + pilTol }
+        val holeHit = k.hole && full != null && hasHole(full, b, h, p)
         val band = (p.bandRatio * h).toInt().coerceAtLeast(1)
         val tx0 = b.left + (b.width * (1 - k.topSpan) / 2).toInt()
         val tx1 = b.right - (b.width * (1 - k.topSpan) / 2).toInt()
@@ -139,6 +182,7 @@ object EnclosureStages {
         for (start in ink.indices) {
             if (!ink[start] || seen[start] || !inBottom(l + start % ww, t + start / ww)) continue
             var top = false; var left = false; var right = false; var border = false
+            val touched = mutableSetOf<Int>()
             val queue = ArrayDeque<Int>()
             queue.add(start); seen[start] = true
             while (queue.isNotEmpty()) {
@@ -148,6 +192,7 @@ object EnclosureStages {
                 if (inTop(x, y)) top = true
                 if (inLeft(x, y)) left = true
                 if (inRight(x, y)) right = true
+                if (pil.isNotEmpty()) pillarOf(x, y).takeIf { it >= 0 }?.let { touched += it }
                 if (cx == 0 || cy == 0 || cx == ww - 1 || cy == wh - 1) border = true
                 for (dy in -1..1) for (dx in -1..1) {
                     val nx = cx + dx; val ny = cy + dy
@@ -158,16 +203,87 @@ object EnclosureStages {
                     queue.add(nk)
                 }
             }
+            // 옆 변: 기본은 상자 밖 왼 · 오른 띠 둘 다. 후보 ①이 기둥을 찾았으면 «벽»(밖 왼 · 밖 오른 · 닿은 기둥마다 1) 둘 이상.
+            val sides = if (touched.isEmpty()) left && right else (if (left) 1 else 0) + (if (right) 1 else 0) + touched.size >= 2
             val why = when {
                 !top -> EnclosureDetector.Probe.NO_TOP
-                !(left && right) -> EnclosureDetector.Probe.NO_SIDES
+                !sides -> EnclosureDetector.Probe.NO_SIDES
                 border && !k.ignoreBorder -> EnclosureDetector.Probe.TOO_BIG
                 else -> return EnclosureDetector.Probe.ENCLOSED
             }
             if (why.ordinal > best.ordinal) best = why
         }
-        return best
+        return if (holeHit) EnclosureDetector.Probe.ENCLOSED else best
     }
+
+    /**
+     * 후보 ①: 자기 상자 안 열 x 가운데, 상자 위 0.2H ~ 아래 0.2H의 모든 행에 ±0.1H 안 잉크가 있는 열(자기 상자를 지우지 않은 [full] 잉크).
+     * 이어진 열끼리 묶어 기둥 하나. 글자 획은 상자 위아래를 0.2H 넘게 벗어나지 않으므로 보통 기둥이 되지 않는다.
+     */
+    private fun pillars(full: Win, b: Box, h: Int): List<IntRange> {
+        val ext = maxOf(1, (0.2 * h).toInt())
+        val tol = maxOf(1, (0.1 * h).toInt())
+        val y0 = b.top - ext
+        val y1 = b.bottom + ext
+        if (y0 < full.t || y1 > full.t + full.h) return emptyList()
+        val x0 = maxOf(full.l, b.left)
+        val x1 = minOf(full.l + full.w, b.right)
+        val out = mutableListOf<IntRange>()
+        var runStart = -1
+        for (x in x0..x1) {
+            val ok = x < x1 && (y0 until y1).all { y ->
+                (maxOf(full.l, x - tol)..minOf(full.l + full.w - 1, x + tol)).any { xx -> full.ink[(y - full.t) * full.w + (xx - full.l)] }
+            }
+            if (ok && runStart < 0) runStart = x
+            if (!ok && runStart >= 0) { out += runStart until x; runStart = -1 }
+        }
+        return out
+    }
+
+    /**
+     * 후보 ②: [full](자기 상자를 지우지 않은 잉크)의 종이(잉크 아님) 4방향 덩어리 가운데 창 가장자리에 닿지 않고(닫힘) ·
+     * 윗줄 · 아랫줄 상자의 지운 안쪽에 들지 않고 · 높이와 너비가 0.8H 이상이며 · 위아래가 상자 밖 띠([EnclosureDetector.Params.bandRatio]H) 안에 들고 ·
+     * 바깥 틀이 그 어절 상자 가운데 점을 품는 것이 있는지.
+     */
+    private fun hasHole(full: Win, b: Box, h: Int, p: EnclosureDetector.Params): Boolean {
+        val band = (p.bandRatio * h).toInt().coerceAtLeast(1)
+        val min = (0.8 * h).toInt()
+        val mx = (b.left + b.right) / 2
+        val my = (b.top + b.bottom) / 2
+        val ww = full.w; val wh = full.h
+        val seen = BooleanArray(ww * wh)
+        for (start in seen.indices) {
+            if (seen[start] || full.ink[start]) continue
+            var border = false; var other = false
+            var minX = Int.MAX_VALUE; var maxX = Int.MIN_VALUE; var minY = Int.MAX_VALUE; var maxY = Int.MIN_VALUE
+            val queue = ArrayDeque<Int>()
+            queue.add(start); seen[start] = true
+            while (queue.isNotEmpty()) {
+                val q = queue.removeFirst()
+                val cx = q % ww; val cy = q / ww
+                if (cx == 0 || cy == 0 || cx == ww - 1 || cy == wh - 1) border = true
+                if (full.otherLine[q]) other = true
+                minX = minOf(minX, cx); maxX = maxOf(maxX, cx); minY = minOf(minY, cy); maxY = maxOf(maxY, cy)
+                for ((dx, dy) in NEIGHBORS4) {
+                    val nx = cx + dx; val ny = cy + dy
+                    if (nx < 0 || ny < 0 || nx >= ww || ny >= wh) continue
+                    val nk = ny * ww + nx
+                    if (seen[nk] || full.ink[nk]) continue
+                    seen[nk] = true
+                    queue.add(nk)
+                }
+            }
+            if (border || other) continue
+            val top = full.t + minY; val bottom = full.t + maxY + 1
+            val left = full.l + minX; val right = full.l + maxX + 1
+            if (bottom - top < min || right - left < min) continue
+            if (top < b.top - band || bottom > b.bottom + band) continue
+            if (mx in left until right && my in top until bottom) return true
+        }
+        return false
+    }
+
+    private val NEIGHBORS4 = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 
     fun analyze(gray: IntArray, width: Int, height: Int, words: List<Box>, i: Int, h: Int): Row? {
         val k = Knobs()
