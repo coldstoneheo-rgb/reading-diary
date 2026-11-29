@@ -296,6 +296,7 @@ class UnderlineDetectorTest {
     val p = UnderlineDetector.Params()
     assertEquals(0.7, p.bendWordMinHeightRatio, 0.0)
     assertEquals(1.3, p.bendWordMaxHeightRatio, 0.0)
+    assertEquals(0.8, p.bendMaxRatio, 0.0) // ㉣ 측정 값(0.6H는 사용자 사진 틀 오검출 +1)
   }
 
   @Test
