@@ -10,8 +10,8 @@
 - [x] 2. #123 머지 → main **bdeee88**(head 4d92701 · squash · 충돌 0) · 원격 가지 삭제 · worktree `precise-impl` 제거(junction 0 · 긴 경로로 남은 폴더는 `\\?\` 경로로 지움) · 로컬 가지 삭제 · 남은 원격 가지 7
 - [x] 3. «위 변을 못 봄» 원인 1쪽(`docs/quality/ENCLOSURE-TOP-EDGE-2026-11.md` · 코드 0 · 기본값 변경 0)
   - [x] 기존 진단 그림 판독 · 가설 정리((e) · (f) 더함)
-  - [x] 단계 카운터(테스트 소스만 · #116 가지 8241368 · `app/src/main` 0줄)
-  - [x] gradle 측정 1회 — 20:01 ~ 20:19 · GoldenMeasureTest · EXIT 0 · 기준 자료 8묶음 · 기존 `_results`는 측정 전 레포 밖에 백업
+  - [x] 단계 카운터(테스트 소스만 · #116 가지 8241368 — 이 커밋의 `app/src/main` 0줄 · 가지 전체로는 EnclosureDetector.kt 신규 162줄(앱에서 부르는 곳 0))
+  - [x] gradle 측정 1회 — gradle 20:01 ~ 20:19(측정 테스트 안 실행 표시 20:05:09) · GoldenMeasureTest · EXIT 0 · 측정한 작업 트리 = 측정 뒤 커밋 8241368(사이 수정 0) · 기준 자료 8묶음 · 기존 `_results`는 측정 전 레포 밖에 백업
   - [x] 표 ⓐ ~ ⓓ · 옆 변으로 어절 자르기 문단
 - [ ] 4. 사용자 원본 1장 · 스캔 사진이 들어왔으면 다시 재기
 - [ ] 5. critic → LC 게이트 → 머지 → REPORT · WORKLOG · AGENT_STATUS · 55%에서 [CLOSED]
