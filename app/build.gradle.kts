@@ -57,10 +57,13 @@ android {
     }
     // 실행 점검 전용(추기 2 B-c): release와 같은 R8 구성(initWith release · 같은 proguardFiles)을 디버그 키로 서명해 에뮬레이터에 깐다.
     // 동작에 닿는 차이는 서명 키뿐이다(BuildConfig.BUILD_TYPE · 출력 폴더 이름만 다르고 읽는 코드 0 · debuggable = false 그대로 — R8을 디버그 모드로 돌리지 않는다). Play에 올리지 않는다.
+    // 3번째 빌드(2026-11-29): 사용자 폰의 Play 설치본(비공개 테스트 기록 · 데이터)을 지우지 않고 옆에 깔리게 패키지 이름에 접미사를 붙인다.
+    // FileProvider authority는 ${applicationId} · context.packageName을 따라가므로 함께 바뀐다. 이름은 src/r8Debug/res의 «문장서랍 점검».
     create("r8Debug") {
       initWith(getByName("release"))
       signingConfig = signingConfigs.getByName("debugConfig")
       matchingFallbacks += listOf("release")
+      applicationIdSuffix = ".r8check"
     }
     debug {
       signingConfig = signingConfigs.getByName("debugConfig")

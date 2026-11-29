@@ -1,0 +1,4 @@
+<resources>
+    <!-- 실행 점검 빌드(r8Debug)만: Play 설치본 옆에 깔릴 때 아이콘 이름으로 가른다. -->
+    <string name="app_name">문장서랍 점검</string>
+</resources>

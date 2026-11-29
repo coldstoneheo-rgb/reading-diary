@@ -27,10 +27,16 @@ class R8RulesPolicyTest {
     val code = gradle.readText()
     val block = Regex("create\\(\"r8Debug\"\\)\\s*\\{([^}]*)\\}").find(code)?.groupValues?.get(1)
     assertTrue("r8Debug 빌드 타입이 없다", block != null)
-    // 블록 안 줄이 정확히 이 셋뿐이다 — 중첩 블록 · debuggable · 축소 · 규칙 파일을 따로 바꾸는 줄이 끼면 실패한다.
+    // 블록 안 줄이 정확히 이 넷뿐이다 — 중첩 블록 · debuggable · 축소 · 규칙 파일을 따로 바꾸는 줄이 끼면 실패한다.
+    // 접미사는 Play 설치본 옆에 나란히 깔기 위한 것(3번째 빌드 · 사용자 폰 점검)이고 R8 결과에 닿지 않는다.
     val lines = block!!.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("//") }
     assertEquals(
-      listOf("initWith(getByName(\"release\"))", "signingConfig = signingConfigs.getByName(\"debugConfig\")", "matchingFallbacks += listOf(\"release\")"),
+      listOf(
+        "initWith(getByName(\"release\"))",
+        "signingConfig = signingConfigs.getByName(\"debugConfig\")",
+        "matchingFallbacks += listOf(\"release\")",
+        "applicationIdSuffix = \".r8check\"",
+      ),
       lines
     )
     assertTrue("r8Debug 블록 안에 중첩 블록이 있다", !block.contains("{"))
