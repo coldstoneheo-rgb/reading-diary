@@ -39,8 +39,9 @@ class PrecisePendingStore(val root: File) {
         val tmp = File(f.parentFile, f.name + ".tmp")
         tmp.writeText("${pending.receivedAt}\n${pending.text}", Charsets.UTF_8)
         if (!tmp.renameTo(f)) {
-            f.delete()
-            if (!tmp.renameTo(f)) { tmp.delete(); error("pending write failed") }
+            // Windows 등 덮어쓰는 rename이 안 되는 곳: 내용을 직접 옮긴다(옛 파일을 먼저 지우지 않는다)
+            tmp.copyTo(f, overwrite = true)
+            tmp.delete()
         }
     }
 

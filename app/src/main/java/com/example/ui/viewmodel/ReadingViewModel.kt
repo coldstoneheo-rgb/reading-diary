@@ -979,6 +979,7 @@ class ReadingViewModel @JvmOverloads constructor(
     fun deleteDiary(diaryId: Int) {
         viewModelScope.launch {
             repository.deleteDiary(diaryId) // 열린 책의 목록은 loadBookDetail의 구독이 갱신한다
+            if (preciseRequestOwner?.diaryId == diaryId) resetPreciseOcrState() // 소유자가 사라지면 요청을 끊는다
             if (precisePending.value?.owner?.diaryId == diaryId) {
                 pendingEditJob?.cancel()
                 precisePending.value = null
@@ -1133,6 +1134,8 @@ class ReadingViewModel @JvmOverloads constructor(
     /** 저장 전 정밀 분석 결과(파일과 같은 내용). 화면의 «정밀 분석 결과» 칸이 그린다. null = 칸 없음. */
     data class PrecisePending(val owner: PrecisePendingStore.Owner, val receivedAt: Long, val text: String)
     val precisePending = MutableStateFlow<PrecisePending?>(null)
+    /** 마지막 정밀 분석 결과를 기기 파일에 남겼는지. false면 화면이 «기기에 남기지 못했어요 — 저장 전 앱을 닫으면 사라져요»를 알린다. */
+    val preciseLastPersisted = MutableStateFlow(true)
     private var pendingEditJob: Job? = null
 
     /** 보류 파일 IO는 모두 여기로: IO 스레드 + 프로세스 단위 잠금 하나로 줄 세운다(설계 §3 쓰기 순서). */
@@ -1150,7 +1153,7 @@ class ReadingViewModel @JvmOverloads constructor(
             if (preciseJob?.isActive != true) preciseOcrState.value = OcrState.Idle
             preciseOwner = owner
             precisePending.value = null
-            pendingEditJob?.cancel()
+            // 앞 소유자의 대기 편집 저장은 끊지 않는다 — 소유자별 파일이라 섞이지 않고, 끊으면 마지막 편집을 잃는다
             viewModelScope.launch {
                 val read = runCatching { pendingIo { precisePendingStore.read(owner) } }.getOrNull()
                 if (preciseOwner == owner && precisePending.value == null && read != null) {
@@ -1158,6 +1161,17 @@ class ReadingViewModel @JvmOverloads constructor(
                 }
             }
         }
+    }
+
+    /**
+     * 기록 화면을 정말로 떠남(재생성 아님). 그 폼에서 받은 «이 화면에서 받음» 표시가 다음 폼으로 넘어가지 않게 소유자를 비운다
+     * (같은 책의 다음 새 기록은 결과를 파일에서 다시 읽어 «다른 새 기록에서 받은 결과»로 본다 — LC 게이트 1-가 · 나).
+     * 도는 요청은 끊지 않는다 — 결과는 요청 소유자의 파일에 쓰이고 상태는 Idle로 끝난다.
+     */
+    fun leavePreciseScope() {
+        preciseOwner = null
+        precisePending.value = null
+        if (preciseJob?.isActive != true) preciseOcrState.value = OcrState.Idle
     }
 
     /** 칸에서 글을 고침. 화면에는 바로, 파일에는 입력이 멈춘 뒤 한 번 쓴다. 이미 지워진 파일은 되살리지 않는다. */
@@ -1221,11 +1235,16 @@ class ReadingViewModel @JvmOverloads constructor(
     }
 
     /** 앱 시작 1회: DB에 없는 책 · 기록의 보류 파일 정리. DB 조회가 실패하면(예외) 아무것도 지우지 않는다. */
-    internal suspend fun sweepOrphanPrecisePending(): Int {
-        val books = repository.allBooks.first()
-        val diaries = repository.allDiaries.first()
-        val byBook = diaries.groupBy { it.bookId }.mapValues { (_, d) -> d.map { it.id }.toSet() }
-        return pendingIo { precisePendingStore.sweep(books.map { it.id }.toSet(), byBook) }
+    internal suspend fun sweepOrphanPrecisePending(
+        loadIds: suspend () -> Pair<Set<Int>, Map<Int, Set<Int>>> = {
+            val books = repository.allBooks.first()
+            val diaries = repository.allDiaries.first()
+            books.map { it.id }.toSet() to diaries.groupBy { it.bookId }.mapValues { (_, d) -> d.map { it.id }.toSet() }
+        }
+    ): Int {
+        // 조회가 실패하면 빈 목록으로 넘기지 않는다(전부 지워진다) — 다음 시작으로 미룬다
+        val (books, byBook) = try { loadIds() } catch (e: CancellationException) { throw e } catch (e: Exception) { return 0 }
+        return pendingIo { precisePendingStore.sweep(books, byBook) }
     }
 
     /**
@@ -1256,7 +1275,12 @@ class ReadingViewModel @JvmOverloads constructor(
             if (owner == null) return@runOcrPipeline true
             val here = preciseOwner == owner
             if (here) pendingEditJob?.cancel()
-            pendingIo { precisePendingStore.write(owner, PrecisePendingStore.Pending(receivedAt, text)) }
+            // 파일 쓰기 실패(저장 공간 등)로 앱이 죽거나 결과를 잃지 않는다 — 메모리 칸에는 남기고 화면이 알린다
+            val persisted = runCatching {
+                pendingIo { precisePendingStore.write(owner, PrecisePendingStore.Pending(receivedAt, text)) }
+            }.isSuccess
+            preciseLastPersisted.value = persisted
+            // 떠난 화면의 결과는 파일에만 둔다. 파일에도 못 남겼으면(드묾) 지금 화면이 같은 소유자일 때만 메모리로 보인다
             if (here) precisePending.value = PrecisePending(owner, receivedAt, text)
             here // 다른 화면으로 넘어갔으면 그 화면에 «남겼어요»를 띄우지 않는다
         }

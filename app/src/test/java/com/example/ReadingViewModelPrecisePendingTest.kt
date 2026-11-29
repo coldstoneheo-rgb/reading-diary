@@ -12,6 +12,8 @@ import com.example.ui.viewmodel.ReadingViewModel
 import com.example.data.photo.InternalDiaryPhotoStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -32,7 +34,7 @@ import org.robolectric.annotation.Config
  * 결과는 파일에 먼저 남고, 새 ViewModel(= 프로세스 죽음 뒤)이 같은 소유자로 열면 되살아난다.
  * 오류는 앞 결과를 덮지 않고, 지우기 · 저장 뒤 늦은 편집 저장이 파일을 되살리지 않는다.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ReadingViewModelPrecisePendingTest {
@@ -53,8 +55,18 @@ class ReadingViewModelPrecisePendingTest {
     override suspend fun extract(bitmap: Bitmap): OcrOutcome = outcome
   }
 
-  private fun viewModel(precise: TextExtractor = FakeExtractor(OcrOutcome.Text("paid result"))): ReadingViewModel =
-    viewModels.keep(ReadingViewModel(app, FakeExtractor(OcrOutcome.NoText), precise, InternalDiaryPhotoStore(app), store) { true })
+  /** 결과를 [gate]가 열릴 때까지 붙잡는 추출기(분석이 도는 동안 화면 이탈 · 삭제를 재현). */
+  private class GatedExtractor : TextExtractor {
+    val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+    override suspend fun extract(bitmap: Bitmap): OcrOutcome { gate.await(); return OcrOutcome.Text("late paid result") }
+  }
+
+  private fun viewModel(
+    precise: TextExtractor = FakeExtractor(OcrOutcome.Text("paid result")),
+    pendingStore: PrecisePendingStore = store
+  ): ReadingViewModel =
+    viewModels.keep(ReadingViewModel(app, FakeExtractor(OcrOutcome.NoText), precise, InternalDiaryPhotoStore(app), pendingStore) { true })
+      .also { settle() } // 프로세스당 1회 시작 정리가 시험이 미리 써 둔 파일보다 먼저 끝나게(실행 순서 무관)
 
   private fun awaitUntil(timeoutMs: Long = 5_000, condition: () -> Boolean) {
     val deadline = System.currentTimeMillis() + timeoutMs
@@ -219,5 +231,84 @@ class ReadingViewModelPrecisePendingTest {
 
     assertEquals("from another new record", store.read(Owner(7, null))?.text)
     assertEquals("from another new record", vm.precisePending.value?.text)
+  }
+
+  @Test
+  fun writeFailure_doesNotCrash_andKeepsTheResultOnScreen() = runTest(dispatcher) {
+    val blocked = PrecisePendingStore(tmp.newFile("not-a-folder")) // 루트가 파일이라 쓰기가 실패한다
+    val vm = viewModel(pendingStore = blocked)
+    vm.enterPreciseScope(7, null)
+    vm.analyze()
+    awaitUntil { vm.precisePending.value != null }
+
+    assertEquals("paid result", vm.precisePending.value?.text)
+    assertEquals(false, vm.preciseLastPersisted.value)
+    assertEquals(OcrState.Success("paid result"), vm.preciseOcrState.value)
+  }
+
+  @Test
+  fun leavingTheForm_beforeTheResult_keepsItInTheFile_notMarkedForTheNextForm() = runTest(dispatcher) {
+    val gated = GatedExtractor()
+    val vm = viewModel(gated)
+    vm.enterPreciseScope(7, null)
+    vm.analyze()
+    settle()
+    vm.leavePreciseScope() // 저장하지 않고 나감(재생성 아님)
+    gated.gate.complete(Unit)
+    awaitUntil { store.read(Owner(7, null)) != null }
+    settle()
+
+    assertEquals("late paid result", store.read(Owner(7, null))?.text)
+    assertNull(vm.precisePending.value)
+    assertEquals(OcrState.Idle, vm.preciseOcrState.value) // 다음 폼에 «남겼어요» · «이 화면에서 받음»이 넘어가지 않는다
+
+    vm.enterPreciseScope(7, null) // 같은 책의 다음 새 기록
+    awaitUntil { vm.precisePending.value != null }
+    assertEquals("late paid result", vm.precisePending.value?.text)
+  }
+
+  @Test
+  fun deletingTheBookWhileAnalysing_leavesNoFile() = runTest(dispatcher) {
+    val gated = GatedExtractor()
+    val vm = viewModel(gated)
+    vm.enterPreciseScope(7, null)
+    vm.analyze()
+    settle()
+    vm.deleteBook(7) {}
+    settle()
+    gated.gate.complete(Unit)
+    settle()
+
+    assertNull(store.read(Owner(7, null)))
+    assertEquals(false, store.fileFor(Owner(7, null)).parentFile!!.exists())
+  }
+
+  @Test
+  fun deleteBookAndDeleteDiary_removeOnlyTheirFiles() = runTest(dispatcher) {
+    val vm = viewModel()
+    store.write(Owner(7, null), PrecisePendingStore.Pending(1L, "book 7 new"))
+    store.write(Owner(8, 5), PrecisePendingStore.Pending(1L, "diary 5"))
+    store.write(Owner(8, 6), PrecisePendingStore.Pending(1L, "diary 6"))
+
+    vm.deleteBook(7) {}
+    vm.deleteDiary(5)
+    settle()
+
+    assertNull(store.read(Owner(7, null)))
+    assertNull(store.read(Owner(8, 5)))
+    assertEquals("diary 6", store.read(Owner(8, 6))?.text)
+  }
+
+  @Test
+  fun startupSweep_deletesNothingWhenTheDbQueryFails() = runTest(dispatcher) {
+    val vm = viewModel()
+    store.write(Owner(99, null), PrecisePendingStore.Pending(1L, "unknown book"))
+
+    var removed = -1
+    val job = kotlinx.coroutines.GlobalScope.launch { removed = vm.sweepOrphanPrecisePending { error("db down") } }
+    awaitUntil { job.isCompleted }
+
+    assertEquals(0, removed)
+    assertEquals("unknown book", store.read(Owner(99, null))?.text)
   }
 }

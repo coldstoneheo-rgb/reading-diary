@@ -436,7 +436,7 @@ fun OcrDiaryScreen(
             text = {
                 Text(
                     "지금까지 적은 내용과 고른 사진이 사라집니다." +
-                        if (precisePending != null) " 정밀 분석 결과는 다음에 열 때 그대로 남아 있어요." else ""
+                        if (precisePending != null || preciseState is OcrState.Processing) " 정밀 분석 결과는 다음에 열 때 그대로 남아 있어요." else ""
                 )
             },
             confirmButton = {
@@ -475,6 +475,7 @@ fun OcrDiaryScreen(
             val recreating = activity != null && !activity.isFinishing && activity.lifecycle.currentState == Lifecycle.State.DESTROYED
             if (!recreating) {
                 viewModel.releaseCameraTempFiles(context.cacheDir)
+                viewModel.leavePreciseScope() // 이 폼의 «이 화면에서 받음»이 다음 폼으로 넘어가지 않게
             }
         }
     }
@@ -495,7 +496,9 @@ fun OcrDiaryScreen(
                 precisePendingBring.bringIntoView()
                 snackbarScope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
-                    val result = snackbarHostState.showSnackbar("정밀 분석 결과를 아래 칸에 남겼어요", actionLabel = "보기", duration = SnackbarDuration.Long)
+                    val message = if (viewModel.preciseLastPersisted.value) "정밀 분석 결과를 아래 칸에 남겼어요"
+                        else "결과를 아래 칸에 보였지만 기기에 남기지 못했어요 — 저장 전에 앱을 닫으면 사라져요"
+                    val result = snackbarHostState.showSnackbar(message, actionLabel = "보기", duration = SnackbarDuration.Long)
                     if (result == SnackbarResult.ActionPerformed) {
                         showPrecisePending = true
                         precisePendingBring.bringIntoView()
@@ -1075,6 +1078,11 @@ fun OcrDiaryScreen(
                                                 Toast.makeText(context, "촬영하거나 갤러리에서 고른 사진만 인식할 수 있어요.", Toast.LENGTH_LONG).show()
                                                 return@Button
                                             }
+                                            if (preciseState is OcrState.Processing) {
+                                                // 다른 기록에서 보낸 정밀 분석이 아직 돌 수 있다(LC 게이트 2) — 말없이 무시하지 않는다
+                                                Toast.makeText(context, "정밀 분석이 끝난 뒤에 읽을 수 있어요.", Toast.LENGTH_SHORT).show()
+                                                return@Button
+                                            }
                                             // 디코드(다운샘플+EXIF)·회전·크롭·추출은 ViewModel 스코프의 백그라운드에서(ADR-002 Q5).
                                             // 화면이 사라져도 상태가 Processing에 고착되지 않는다.
                                             viewModel.processUnderlineOcr(
@@ -1477,10 +1485,12 @@ internal fun PrecisePendingSection(
             IconAction(label = "정밀 분석 결과 지우기", icon = Icons.Default.DeleteOutline, onClick = onDelete, modifier = Modifier.testTag("precise_pending_delete"))
         }
         if (expanded) {
+            // 칸 글은 이 자리에서 들고 있는다(한글 조합 중 ViewModel 왕복으로 커서가 튀지 않게). 새 결과(받은 시각)가 오면 다시 채운다.
+            var local by remember(receivedAt) { mutableStateOf(text) }
             OutlinedTextField(
-                value = text,
-                onValueChange = onEdit,
-                textStyle = MaterialTheme.typography.bodyMedium,
+                value = local,
+                onValueChange = { local = it; onEdit(it) },
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                 modifier = Modifier.fillMaxWidth().testTag("precise_pending_text")
             )
         }
