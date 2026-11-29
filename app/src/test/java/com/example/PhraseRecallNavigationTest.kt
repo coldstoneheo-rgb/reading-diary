@@ -8,8 +8,8 @@ import com.example.data.ocr.OcrOutcome
 import com.example.data.ocr.TextExtractor
 import com.example.ui.viewmodel.ReadingViewModel
 import com.example.ui.viewmodel.Screen
-import org.junit.Rule
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

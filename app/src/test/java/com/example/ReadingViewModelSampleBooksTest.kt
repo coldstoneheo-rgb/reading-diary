@@ -16,12 +16,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,6 +54,7 @@ class ReadingViewModelSampleBooksTest {
   @Before fun setUp() = resetDatabase()
   @After fun tearDown() {
     collectors.forEach { it.cancel() }
+    viewModels.clear() // DB를 닫기 전에 VM 수집을 먼저 끊는다(규칙의 after는 @After보다 늦다)
     resetDatabase()
   }
 

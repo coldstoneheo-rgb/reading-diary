@@ -19,6 +19,7 @@ import org.robolectric.Shadows.shadowOf
  *
  * 쓰는 법: `@get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()`, 만들 때 `viewModels.keep(…)`.
  * [ORDER]는 기본 순서(-1)보다 바깥이라, compose 시험 규칙이 화면을 먼저 내린 뒤 VM을 비운다(화면이 비워진 VM을 읽지 않게).
+ * 규칙의 정리는 `@After`보다 **늦게** 돈다 — `@After`에서 DB를 닫는 시험은 닫기 전에 [clear]를 먼저 부른다.
  */
 class ViewModelCleanupRule : ExternalResource() {
 

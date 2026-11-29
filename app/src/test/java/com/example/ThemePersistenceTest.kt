@@ -8,10 +8,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.ocr.OcrOutcome
 import com.example.data.ocr.TextExtractor
 import com.example.ui.viewmodel.ReadingViewModel
-import org.junit.Rule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

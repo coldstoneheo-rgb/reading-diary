@@ -13,9 +13,15 @@ class ViewModelCleanupPolicyTest {
   // FirstRunSafetyTest = 자기 ViewModelStore + tearDown에서 비움 · 나머지 둘은 규칙 자신과 이 시험(글자로만 나온다)
   private val ownStore = setOf("FirstRunSafetyTest.kt", "ViewModelCleanupRule.kt", "ViewModelCleanupPolicyTest.kt")
 
+  private fun testDir(): File = File("src/test/java/com/example").also {
+    assertTrue("expected app/src/test/java/com/example to exist (작업 디렉터리 = app 모듈)", it.isDirectory)
+  }
+
   @Test
   fun everyTestViewModelIsCleared() {
-    val dir = File("src/test/java/com/example")
+    val dir = testDir()
+    val kept = dir.walkTopDown().count { it.isFile && it.extension == "kt" && it.name !in ownStore && "viewModels.keep(ReadingViewModel(" in it.readText() }
+    assertTrue("규칙을 쓰는 시험 파일이 0개 — 검사가 헛돈다", kept > 0)
     val offenders = dir.walkTopDown().filter { it.isFile && it.extension == "kt" && it.name !in ownStore }
       .flatMap { f ->
         f.readLines().mapIndexedNotNull { i, line ->
@@ -29,7 +35,7 @@ class ViewModelCleanupPolicyTest {
 
   @Test
   fun everyFileThatKeepsDeclaresTheRule() {
-    val dir = File("src/test/java/com/example")
+    val dir = testDir()
     val missing = dir.walkTopDown().filter { it.isFile && it.extension == "kt" && it.name != "ViewModelCleanupRule.kt" }
       .filter { "viewModels.keep(" in it.readText() }
       .filterNot { "@get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()" in it.readText() }

@@ -13,11 +13,11 @@ import com.example.ui.viewmodel.BackupState
 import com.example.ui.viewmodel.ReadingViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -56,7 +56,10 @@ class ReadingViewModelBackupTest {
     }
   }
 
-  @After fun tearDown() = resetDatabase()
+  @After fun tearDown() {
+    viewModels.clear() // DB를 닫기 전에 VM 수집을 먼저 끊는다(규칙의 after는 @After보다 늦다)
+    resetDatabase()
+  }
 
   private fun viewModel() = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
 
