@@ -41,4 +41,14 @@ class R8RulesPolicyTest {
     )
     assertTrue("r8Debug 블록 안에 중첩 블록이 있다", !block.contains("{"))
   }
+
+  /** 폰에 Play 설치본과 나란히 깔릴 때 아이콘 이름으로 가른다 — r8Debug 이름이 main 이름과 달라야 한다. */
+  @Test
+  fun r8DebugHasItsOwnLabel() {
+    val name = Regex("<string name=\"app_name\">([^<]*)</string>")
+    val main = name.find(File("src/main/res/values/strings.xml").readText())?.groupValues?.get(1)
+    val check = name.find(File("src/r8Debug/res/values/strings.xml").readText())?.groupValues?.get(1)
+    assertTrue("r8Debug app_name이 없다", check != null)
+    assertTrue("r8Debug 이름이 main과 같다: $check", check != main)
+  }
 }
