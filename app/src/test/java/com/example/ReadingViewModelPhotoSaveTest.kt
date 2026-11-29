@@ -26,6 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,6 +48,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ReadingViewModelPhotoSaveTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   private val app: Application get() = ApplicationProvider.getApplicationContext()
   private val db: AppDatabase get() = AppDatabase.getDatabase(app)
@@ -69,7 +71,7 @@ class ReadingViewModelPhotoSaveTest {
   @After
   fun tearDown() = collectors.forEach { it.cancel() }
 
-  private fun vm(store: FakeDiaryPhotoStore) = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false }
+  private fun vm(store: FakeDiaryPhotoStore) = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, store) { false })
 
   private fun awaitUntil(timeoutMs: Long = 10_000, condition: () -> Boolean) {
     val deadline = System.currentTimeMillis() + timeoutMs

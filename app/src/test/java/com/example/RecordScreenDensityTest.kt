@@ -59,6 +59,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 class RecordScreenDensityTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -69,7 +70,7 @@ class RecordScreenDensityTest {
     override suspend fun extract(bitmap: Bitmap): OcrOutcome = error("not used")
   }
 
-  private fun vm() = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+  private fun vm() = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
 
   private val density get() = app.resources.displayMetrics.density
 

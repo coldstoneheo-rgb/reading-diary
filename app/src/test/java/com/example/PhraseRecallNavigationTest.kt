@@ -8,6 +8,7 @@ import com.example.data.ocr.OcrOutcome
 import com.example.data.ocr.TextExtractor
 import com.example.ui.viewmodel.ReadingViewModel
 import com.example.ui.viewmodel.Screen
+import org.junit.Rule
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +22,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class PhraseRecallNavigationTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   private val app: Application get() = ApplicationProvider.getApplicationContext()
 
@@ -31,7 +33,7 @@ class PhraseRecallNavigationTest {
   // DB는 건드리지 않는다. 테스트 끝에 DB를 닫으면 VM 초기화 코루틴(IO)이 닫힌 DB를 다시 열려다 예외를 내고,
   // 그 예외가 다음 테스트 클래스의 runTest에 «UncaughtExceptionsBeforeTest»로 새어 나간다(OcrDiaryEditSaveTest와 같은 방식).
 
-  private fun vm() = ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false }
+  private fun vm() = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false })
 
   @Test
   fun openPhraseRecall_carriesTrimmedQueryFromKnowledgeDrawer() {

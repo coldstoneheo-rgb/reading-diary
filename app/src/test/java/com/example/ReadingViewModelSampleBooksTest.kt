@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +36,7 @@ import android.os.Looper
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ReadingViewModelSampleBooksTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   private val app: Application get() = ApplicationProvider.getApplicationContext()
 
@@ -60,7 +62,7 @@ class ReadingViewModelSampleBooksTest {
   private val collectors = mutableListOf<Job>()
 
   /** sampleBookIds는 WhileSubscribed라 화면처럼 구독자가 있어야 값이 흐른다. */
-  private fun viewModel() = ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false }.also { vm ->
+  private fun viewModel() = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false }).also { vm ->
     collectors += CoroutineScope(Dispatchers.Main).launch { vm.sampleBookIds.collect { } }
   }
 

@@ -52,6 +52,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp")
 class UnderlineFirstTextTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   @get:Rule val composeTestRule = createComposeRule()
 
@@ -90,7 +91,7 @@ class UnderlineFirstTextTest {
 
   /** 새 기록 화면에서 인식을 돌린다. [selected] = 어절 순번마다 미리 선택 값. */
   private fun recognize(gate: CompletableDeferred<Unit>? = null, selected: (Int) -> Boolean): ReadingViewModel {
-    val vm = ReadingViewModel(app, FixedExtractor(full), FixedExtractor(full), FakeDiaryPhotoStore()) { false }
+    val vm = viewModels.keep(ReadingViewModel(app, FixedExtractor(full), FixedExtractor(full), FakeDiaryPhotoStore()) { false })
     vm.preselectRunner = { _, lines ->
       gate?.await()
       lines.single().words.mapIndexed { i, w -> UnderlinePreselect.Word(w.text, 0, selected(i)) }

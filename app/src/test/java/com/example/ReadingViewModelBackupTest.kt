@@ -13,6 +13,7 @@ import com.example.ui.viewmodel.BackupState
 import com.example.ui.viewmodel.ReadingViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,6 +30,7 @@ import java.io.ByteArrayOutputStream
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ReadingViewModelBackupTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   private val app: Application get() = ApplicationProvider.getApplicationContext()
 
@@ -56,7 +58,7 @@ class ReadingViewModelBackupTest {
 
   @After fun tearDown() = resetDatabase()
 
-  private fun viewModel() = ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false }
+  private fun viewModel() = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor, FakeDiaryPhotoStore()) { false })
 
   private fun awaitResult(vm: ReadingViewModel): BackupState {
     val deadline = System.currentTimeMillis() + 15_000

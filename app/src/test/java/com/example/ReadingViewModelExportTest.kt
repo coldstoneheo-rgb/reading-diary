@@ -15,6 +15,7 @@ import com.example.data.ocr.TextExtractor
 import com.example.ui.viewmodel.ExportState
 import com.example.ui.viewmodel.ReadingViewModel
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,6 +30,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ReadingViewModelExportTest {
+  @get:Rule(order = ViewModelCleanupRule.ORDER) val viewModels = ViewModelCleanupRule()
 
   private val app: Application get() = ApplicationProvider.getApplicationContext()
 
@@ -77,7 +79,7 @@ class ReadingViewModelExportTest {
 
   @After fun tearDown() = resetDatabase()
 
-  private fun viewModel() = ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false }
+  private fun viewModel() = viewModels.keep(ReadingViewModel(app, NoCallExtractor, NoCallExtractor) { false })
 
   private fun awaitState(vm: ReadingViewModel, timeoutMs: Long = 10_000): ExportState {
     val deadline = System.currentTimeMillis() + timeoutMs
