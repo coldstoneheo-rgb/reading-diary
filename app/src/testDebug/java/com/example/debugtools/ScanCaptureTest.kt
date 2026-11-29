@@ -28,7 +28,7 @@ class ScanCaptureTest {
   @Test
   fun defaultIsBase_andScannerIsDebugOnly() {
     val src = File("src/debug/java/com/example/debugtools/ScanCaptureSection.kt").readText()
-    assertTrue(src.contains("var mode by remember { mutableIntStateOf(GmsDocumentScannerOptions.SCANNER_MODE_BASE) }"))
+    assertTrue(src.contains("var mode by rememberSaveable { mutableIntStateOf(GmsDocumentScannerOptions.SCANNER_MODE_BASE) }"))
     val gradle = File("build.gradle.kts").readLines().map { it.trim() }
     val uses = gradle.filter { "document.scanner" in it && !it.startsWith("//") }
     assertEquals(
@@ -36,5 +36,7 @@ class ScanCaptureTest {
       uses
     )
     assertTrue(File("src/release").walkTopDown().none { it.isFile && "documentscanner" in it.readText() })
+    // main에서 스캐너를 부르면 릴리스 컴파일에서야 깨진다 — 디버그 시험에서 먼저 잡는다
+    assertTrue(File("src/main").walkTopDown().none { it.isFile && "documentscanner" in it.readText() })
   }
 }

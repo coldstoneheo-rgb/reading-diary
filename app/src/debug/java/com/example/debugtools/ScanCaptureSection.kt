@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,7 +51,8 @@ import java.util.Locale
 fun ScanCaptureSection() {
     val context = LocalContext.current
     var saved by remember { mutableIntStateOf(0) }
-    var mode by remember { mutableIntStateOf(GmsDocumentScannerOptions.SCANNER_MODE_BASE) }
+    // 스캐너 화면이 떠 있는 동안 앱 프로세스가 정리돼도 고른 모드가 파일 이름에 맞게 남도록 rememberSaveable
+    var mode by rememberSaveable { mutableIntStateOf(GmsDocumentScannerOptions.SCANNER_MODE_BASE) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
         if (res.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
         val uri = GmsDocumentScanningResult.fromActivityResultIntent(res.data)?.pages?.firstOrNull()?.imageUri
@@ -130,8 +132,13 @@ object ScanCapture {
         }
         val resolver = context.contentResolver
         val dst = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("insert")
-        resolver.openInputStream(src).use { input ->
-            resolver.openOutputStream(dst).use { out -> input!!.copyTo(out!!) }
+        try {
+            resolver.openInputStream(src).use { input ->
+                resolver.openOutputStream(dst).use { out -> input!!.copyTo(out!!) }
+            }
+        } catch (e: Exception) {
+            resolver.delete(dst, null, null) // 복사 실패 때 다운로드 폴더에 빈 파일을 남기지 않는다
+            throw e
         }
         return name
     }
