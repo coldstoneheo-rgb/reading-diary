@@ -73,4 +73,6 @@ fun OcrBoxDumpSection() {
             }
         }
     }
+    // 4번째 빌드 ② 측정 카드(같은 디버그 전용 자리 — main 코드는 바꾸지 않는다)
+    ScanCaptureSection()
 }

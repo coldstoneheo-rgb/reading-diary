@@ -160,5 +160,7 @@ dependencies {
   androidTestImplementation(libs.androidx.runner)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
+  // 4번째 빌드 ② 측정 전용(디버그 빌드에만): Play 서비스 문서 스캐너로 같은 쪽 1장을 찍어 다운로드 폴더에 둔다. 릴리스 · r8Debug에는 없다.
+  debugImplementation(libs.play.services.mlkit.document.scanner)
   "ksp"(libs.androidx.room.compiler)
 }
