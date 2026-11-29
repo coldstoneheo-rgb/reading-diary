@@ -33,7 +33,7 @@
 | `rememberSaveable` | O | X | O | X |
 | **기기 파일(채택)** | O | O | O | O |
 
-- 채택: `noBackupFilesDir/precise_pending/<bookId>/<diaryId 또는 new>.txt`(UTF-8 글만 · 사진 0 · 키 0).
+- 채택: `noBackupFilesDir/precise_pending/<bookId>/<diaryId 또는 new>.txt`(UTF-8 글만 · 사진 0 · 키 0. 첫 줄 = 받은 시각(epoch ms) 한 줄, 그 뒤가 결과 글 — 편집 저장은 첫 줄을 바꾸지 않는다).
   새 `PrecisePendingStore`(순수 경로 계산 + 파일 읽기/쓰기, JVM 시험). `DiaryPhotoStore`와 같은 저장 위치 원칙.
 - **쓰기 순서(경합 0)**: 파일 읽기 · 쓰기 · 지우기는 모두 ViewModel(`viewModelScope` · `Dispatchers.IO`)에서 하고 `pendingMutex` 하나로 줄 세운다
   (사진의 `photoIoMutex`와 같은 방식). 칸 편집은 입력 멈춤 500ms 뒤 저장 Job 하나(새 입력은 앞 Job 취소).
@@ -49,7 +49,7 @@
 - 저장된 기록에 «정밀 분석 원문»을 따로 남기지 않는다 — 스키마 변경(🔴)이 필요하고, 사용자는 칸에서 원하는 만큼 밑줄 문장으로 옮긴 뒤 저장한다.
 - 고아 파일 0 — 함께 지우는 경로(`ReadingViewModel` 기준):
   `deleteBook`(그 책 폴더) · `deleteBookcase`(CASCADE로 지워지는 책들의 폴더) · `deleteSampleBooks`(지운 책들의 폴더 — 보류 결과만 있는 견본 책은 «손대지 않음»으로 보아 폴더째 지운다: 의도) ·
-  `deleteDiary`(그 기록 파일) · `restoreBackup` 성공(DB가 통째로 바뀌므로 `precise_pending/` 전체). 앱 안에 «내 기록 모두 지우기»는 없다 —
+  `deleteDiary`(그 기록 파일) · `restoreBackup` 성공(DB가 통째로 바뀌므로 `precise_pending/` 전체). 복원 성공 · 책 삭제 때는 **먼저** 진행 중인 `preciseJob`과 대기 저장 Job을 취소한다 — 늦게 온 결과가 옛 id로 파일을 다시 쓰지 않게. 앱 안에 «내 기록 모두 지우기»는 없다 —
   시스템 «데이터 삭제»는 앱 저장소째 지운다. 저장소에는 있으나 DB에 없는 책 · 기록 id의 파일은 앱 시작 때 한 번 정리 — **DB 조회가 성공했을 때만**(예외면 정리 건너뜀 · 시험으로 고정).
 - 파일 이름은 숫자 id만(`<bookId>/<diaryId|new>.txt`) — 책 제목 · 쪽 · 본문 글자가 경로에 들어가지 않는다.
   내용은 백업 zip(`BackupArchive`는 `manifest.json` · `db/reading_diary.db` · `photos/`만 담음) · 시스템 자동 백업(`noBackupFilesDir`는 대상 밖) · 로그(내용 · 경로를 로그에 쓰지 않음) ·
@@ -70,7 +70,8 @@
 4. 저장 성공 뒤 그 파일이 지워지고, 다른 책 · 다른 기록의 파일은 남는다 · **저장 실패면 파일 유지** ·
    편집 직후(500ms 안) 저장해도 늦은 저장 Job이 파일을 되살리지 않는다(가짜 시계로 순서 고정).
    `new` 결과가 있는 채로 같은 책 새 기록을 열면 칸이 펼쳐지고 «받은 시각» 표시가 보인다.
-5. 고아 0: 책 · 책장 · 견본 책 · 기록 삭제와 백업 복원 뒤 해당 파일이 없다 · 시작 정리가 DB에 없는 id의 파일만 지운다.
+5. 고아 0: 책 · 책장 · 견본 책 · 기록 삭제와 백업 복원 뒤 해당 파일이 없다 · 시작 정리가 DB에 없는 id의 파일만 지운다 ·
+   DB 조회 예외 때 지운 파일 0개 · 정밀 분석 중 복원 · 책 삭제 뒤 늦은 결과가 파일을 만들지 않는다 · 받은 시각은 편집 뒤에도 그대로.
 6. 받은 직후 칸이 화면 안에 보인다(스크롤) · 스낵바 «보기» 동작 · 지우기 문구의 «되살릴 수 없어요» ·
    지우기 스낵바 중 화면을 떠나면 파일이 이미 없다 · 실행 취소면 같은 글로 다시 있다 · ① 실행 취소가 `ocrFullText`까지 되돌린다.
 7. 아이콘 셋의 접근성 이름 · 393dp 스크린샷(Roborazzi 기준 갱신 이유 명시). 점검 앱 확인 항목: 긴 결과에서 칸으로 스크롤되는지.
