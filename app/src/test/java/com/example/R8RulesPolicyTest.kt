@@ -50,7 +50,7 @@ class R8RulesPolicyTest {
   @Test
   fun releaseKeepsListCoversNameBuiltClasses() {
     val lines = File("release-keeps.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
-    val entry = Regex("""^[\w.$]+\.([\w$]+): \1\([\w.$, \[\]]*\)( \| rename-ok)?$""")
+    val entry = Regex("""^[\w.$]+\.([\w$]+): \1\([\w.$, ]*\)( \| rename-ok)?$""") // 배열 인자는 검사기 descriptor()가 못 읽으므로 꼴에서 막는다
     lines.forEach { assertTrue("꼴이 아니다(클래스: 단순이름(인자) [| rename-ok]): $it", entry.matches(it)) }
     listOf(
       "androidx.core.app.CoreComponentFactory: CoreComponentFactory()",

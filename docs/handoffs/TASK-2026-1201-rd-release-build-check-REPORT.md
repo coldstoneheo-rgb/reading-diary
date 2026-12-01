@@ -9,7 +9,7 @@
 - [x] 3. 깨진 곳 수정 — 해당 없음(깨진 곳 0)
 - [x] 4. 재발 방지 검사 — 양성 exit 0 · 음성 대조 exit 1(3/3 잡음)
 - [x] 5. 깨진 곳 0 근거 · 확인하지 못한 것(§5)
-- [ ] 6. 단위 시험 전체 · git status · draft PR head SHA · critic
+- [x] 6. 단위 시험 전체 642/0/1 · draft PR #127 · critic 8/10 PASS(§6)
 - [x] 7. 새 빌드 의견(§7)
 
 ## 1. 정적 점검표
@@ -53,10 +53,10 @@ EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리
 ## 2. 실행 점검표(에뮬레이터)
 
 - 에뮬레이터 `lc_pixel8_api36`(`-gpu swiftshader_indirect` · 1080×2400) · 15:2x ~ 15:5x.
-- r8Debug: 위 APK(main 9a19a65)를 **새로 설치**(패키지 `.r8check` · 앞선 데이터 0 → 실제 책 사진 · 기록이 화면에 나올 일 없음). 사본 `D:\사진\reading-diary\release-check-20261201\apk\r8Debug-9a19a65.apk`.
+- r8Debug: 위 APK(main 9a19a65)를 **새로 설치**(패키지 `.r8check` · 앞선 데이터 0 → 실제 책 사진 · 기록이 화면에 나올 일 없음). 사본은 레포 밖 캡처 폴더 `release-check-20261201\apk\`.
 - 디버그 견줌: `gradle :app:assembleDebug` exit 0 → 기존 디버그 패키지 위에 `install -r`(데이터 유지 · 이 패키지 화면은 캡처하지 않고 UI 덤프 글자로만 판정).
 - 견본: 지어낸 4줄 글 그림(`/sdcard/Pictures/zz-sample-*.png` · 2번째 줄 밑줄 · 11-28 창이 만든 것). 책 이름은 지어낸 «R8 Check Book».
-- 판정: UI 덤프(uiautomator) 글자 + `logcat -b crash`(앱 항목) + `logcat`의 `FATAL|ClassNotFound|NoSuchMethod|Could not instantiate|InstantiationException` 줄. 캡처 폴더 `D:\사진\reading-diary\release-check-20261201\r8debug-9a19a65\`(레포 밖).
+- 판정: UI 덤프(uiautomator) 글자 + `logcat -b crash`(앱 항목) + `logcat`의 `FATAL|ClassNotFound|NoSuchMethod|Could not instantiate|InstantiationException` 줄. 캡처는 레포 밖 캡처 폴더 `release-check-20261201\r8debug-9a19a65\`.
 
 | # | 길 | r8Debug | 근거(캡처 · 덤프 글자) | 디버그 견줌 |
 |---|---|---|---|---|
@@ -83,6 +83,10 @@ EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리
 
 **깨진 곳: 0.** (완료 조건 3은 해당 없음.)
 
+## 3. 깨진 곳 수정
+
+해당 없음 — §1 · §2에서 깨진 곳 0. 테스터에게 올릴 «지금 겪는 장면»도 없다.
+
 ## 4. 재발 방지 검사(릴리스 유지 검사)
 
 - 목록 `app/release-keeps.txt` 22줄(§1 표 전부 · `CoreComponentFactory`는 critic 지적으로 더함). 꼴 `클래스: 단순이름(인자)`, 클래스 참조로 만드는 ViewModel 1줄만 `| rename-ok`.
@@ -108,6 +112,14 @@ EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리
 - **정밀 분석(Gemini 실제 호출)** — 진짜 키가 필요해 하지 않았다(가짜 키 저장 · 다시 켜기 유지까지만).
 - 글로 공유 · 변경 이력 · 예시 2권 넣기 · 날짜 · 시각 고치기 · 책장 이동 — 이번에는 안 눌렀다(11-28 r8Debug 점검에서 공유 ✔).
 - 콘솔에서 테스터 게시 버전 · Alpha 3 검토 결과는 읽지 않았다(LC 쪽에서 보이는 값 기준).
+
+- 이 검사는 r8Debug 변형에서만 실제로 돌았다. release · releaseR8Check는 같은 코드 경로(경로를 변형 이름으로 계산)지만 실측 0 → **사용자 손:** 다음 서명 번들(`scripts/sign-release.sh`) 로그에 `릴리스 유지 검사(release): 22줄 …` 한 줄이 찍히는지 본다.
+
+## 6. 시험 · 정리 · PR
+
+- 단위 시험 전체 642 · 실패 0 · 건너뜀 1(§4) · draft PR #127(가지 `fix/release-keeps-check`).
+- critic: 1차 6/10 NEEDS_REVISION → 2차 **8/10 PASS**(심각 0 · 경미 4 → 경로 · 배열 인자 꼴 · 이 줄 · 절 번호를 고침).
+- effort: 역할별 서브에이전트 정의는 `.claude/agents/critic.md` 하나 · `effort: high` = REF §4(critic · 검수 high)와 같다. 이 창 세션은 기본 medium 그대로(올린 곳 0).
 
 ## 7. 새 빌드를 테스터에게 올려야 하나(워커 의견)
 
