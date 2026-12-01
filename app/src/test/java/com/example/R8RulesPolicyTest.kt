@@ -75,6 +75,7 @@ class R8RulesPolicyTest {
     assertTrue("검사가 mapping.txt를 보지 않는다", "outputs/mapping/\$variant/mapping.txt" in code)
     assertTrue("검사가 dex를 dexdump로 보지 않는다", "ProcessBuilder(dexdump.path, dex.path)" in code)
     assertTrue("검사가 빌드를 멈추지 않는다", "throw GradleException(" in code)
+    assertTrue("빈 목록이 통과한다", "if (required.isEmpty()) fail(" in code)
   }
 
   /** 폰에 Play 설치본과 나란히 깔릴 때 아이콘 이름으로 가른다 — r8Debug 이름이 main 이름과 달라야 한다. */

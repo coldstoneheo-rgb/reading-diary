@@ -164,6 +164,7 @@ tasks.matching { it.name.startsWith("minify") && it.name.endsWith("WithR8") }.co
     }
 
     val required = keepsFile.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+    if (required.isEmpty()) fail("${keepsFile.name}에 줄이 없다 — 빈 목록으로는 아무것도 지키지 못한다")
     val problems = required.mapNotNull { entry ->
       val renameOk = entry.endsWith("| rename-ok")
       val spec = entry.substringBefore("|").trim()
