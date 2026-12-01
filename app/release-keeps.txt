@@ -1,0 +1,40 @@
+# 릴리스 축소(R8) 뒤에도 살아 있어야 하는 클래스 · 생성자 (2026-12-01 릴리스 빌드 점검).
+# 모두 «이름으로» 만들어진다(매니페스트 · androidx.startup · ML Kit 등록기 · datatransport 백엔드 · Room · ViewModel 리플렉션).
+# 줄 꼴: `클래스: 단순이름(인자)` (인자는 Java 타입 이름, 쉼표로). 줄 끝 `| rename-ok` = 클래스 참조로 만들어서 이름이 바뀌어도 된다.
+# app/build.gradle.kts의 «릴리스 유지 검사»가 축소 태스크(minify…WithR8)마다 R8 결과를 본다:
+#   ① mapping.txt에서 클래스 이름이 그대로인가(rename-ok 줄은 건너뜀) ② 결과 dex(dexdump)에 그 생성자가 있는가. 하나라도 어긋나면 빌드를 멈춘다.
+# 의존성(ML Kit · Play 서비스 · androidx)을 올리거나 이름으로 만들어지는 클래스를 더하면 여기에 줄을 더한다.
+
+# 매니페스트(시스템이 이름으로 만든다). appComponentFactory는 API 28+에서 모든 컴포넌트를 만든다 — 빠지면 앱이 아예 안 뜬다.
+androidx.core.app.CoreComponentFactory: CoreComponentFactory()
+com.example.MainActivity: MainActivity()
+androidx.core.content.FileProvider: FileProvider()
+androidx.room.MultiInstanceInvalidationService: MultiInstanceInvalidationService()
+androidx.profileinstaller.ProfileInstallReceiver: ProfileInstallReceiver()
+com.google.android.gms.common.api.GoogleApiActivity: GoogleApiActivity()
+com.google.mlkit.common.internal.MlKitInitProvider: MlKitInitProvider()
+com.google.mlkit.common.internal.MlKitComponentDiscoveryService: MlKitComponentDiscoveryService()
+com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity: GmsBarcodeScanningDelegateActivity()
+com.google.android.datatransport.runtime.backends.TransportBackendDiscovery: TransportBackendDiscovery()
+com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver: AlarmManagerSchedulerBroadcastReceiver()
+com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService: JobInfoSchedulerService()
+
+# androidx.startup(InitializationProvider가 meta-data 이름으로 Initializer를 만든다)
+androidx.startup.InitializationProvider: InitializationProvider()
+androidx.emoji2.text.EmojiCompatInitializer: EmojiCompatInitializer()
+androidx.lifecycle.ProcessLifecycleInitializer: ProcessLifecycleInitializer()
+androidx.profileinstaller.ProfileInstallerInitializer: ProfileInstallerInitializer()
+
+# ML Kit 등록기(ComponentDiscovery가 meta-data 이름 → 인자 없는 생성자). 2026-11-27에 R8이 지운 적 있다(#92, proguard-rules.pro).
+com.google.mlkit.common.internal.CommonComponentRegistrar: CommonComponentRegistrar()
+com.google.mlkit.vision.common.internal.VisionCommonRegistrar: VisionCommonRegistrar()
+com.google.mlkit.vision.text.internal.TextRegistrar: TextRegistrar()
+
+# datatransport 백엔드(meta-data «backend:…» 이름)
+com.google.android.datatransport.cct.CctBackendFactory: CctBackendFactory()
+
+# Room(databaseBuilder가 «…_Impl»을 이름으로 찾는다)
+com.example.data.AppDatabase_Impl: AppDatabase_Impl()
+
+# ViewModelProvider 기본 팩토리(AndroidViewModelFactory)가 (Application) 생성자를 리플렉션으로 찾는다(MainActivity.kt:49)
+com.example.ui.viewmodel.ReadingViewModel: ReadingViewModel(android.app.Application) | rename-ok

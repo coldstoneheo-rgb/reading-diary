@@ -106,6 +106,88 @@ ksp {
   arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// 릴리스 유지 검사(2026-12-01): 이름으로 만들어지는 클래스 · 생성자를 R8이 지우면 디버그 · 단위 시험은 모두 통과하고 출시 빌드에서만 깨진다
+// (11-27 ML Kit 등록기 #92 · 같은 계정 다른 앱의 12-01 위젯 사고). 축소 태스크(release · r8Debug · releaseR8Check 모두)가 끝날 때
+// release-keeps.txt의 줄마다 R8이 실제로 낸 결과를 본다: ① mapping.txt에서 클래스가 원래 이름 그대로인가(이름 문자열로 찾으므로 —
+// 줄 끝 «| rename-ok»는 클래스 참조로 만드는 것이라 이름이 바뀌어도 된다) ② 그 dex(dexdump)에 그 생성자가 있는가. 빠지면 빌드를 멈춘다.
+// seeds.txt는 근거로 쓰지 않는다 — 유지 규칙이 붙잡았다고 적힌 생성자가 dex에 없는 경우를 실측했다(2026-12-01 coroutines AndroidDispatcherFactory).
+val releaseKeepsFile = file("release-keeps.txt")
+val dexdumpPath = "build-tools/${android.buildToolsVersion}/dexdump" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
+val dexdumpExe = androidComponents.sdkComponents.sdkDirectory.map { it.file(dexdumpPath).asFile }
+tasks.matching { it.name.startsWith("minify") && it.name.endsWith("WithR8") }.configureEach {
+  val variant = name.removePrefix("minify").removeSuffix("WithR8").replaceFirstChar { it.lowercase() }
+  val mappingFile = layout.buildDirectory.file("outputs/mapping/$variant/mapping.txt").map { it.asFile }
+  val dexDir = layout.buildDirectory.dir("intermediates/dex/$variant/$name").map { it.asFile }
+  val keepsFile = releaseKeepsFile
+  val dexdumpProvider = dexdumpExe
+  inputs.file(keepsFile).withPropertyName("releaseKeeps")
+  doLast {
+    fun fail(why: String): Nothing = throw GradleException("릴리스 유지 검사 실패($variant): $why")
+    val dexdump = dexdumpProvider.get()
+    val mapping = mappingFile.get()
+    val dexes = dexDir.get().listFiles { f -> f.name.endsWith(".dex") }.orEmpty().sortedBy { it.name }
+    if (!mapping.exists()) fail("${mapping.path}가 없다 — R8 mapping 출력 위치가 바뀌었는지 확인")
+    if (dexes.isEmpty()) fail("${dexDir.get().path}에 dex가 없다 — 축소 dex 출력 위치가 바뀌었는지 확인")
+    if (!dexdump.exists()) fail("${dexdump.path}가 없다 — SDK build-tools를 설치한다")
+
+    // mapping.txt 클래스 줄 «원래 -> 축소:» (R8은 결과물의 모든 클래스를 싣는다)
+    val renamed = HashMap<String, String>()
+    mapping.forEachLine { line ->
+      if (!line.startsWith("#") && !line.startsWith(" ") && line.endsWith(":")) {
+        val parts = line.removeSuffix(":").split(" -> ")
+        if (parts.size == 2) renamed[parts[0]] = parts[1]
+      }
+    }
+    // dexdump: 클래스 서술자마다 <init> 시그니처
+    val inits = HashMap<String, MutableSet<String>>()
+    dexes.forEach { dex ->
+      val proc = ProcessBuilder(dexdump.path, dex.path).redirectErrorStream(true).start()
+      var cls: String? = null
+      var method: String? = null
+      proc.inputStream.bufferedReader().forEachLine { raw ->
+        val line = raw.trim()
+        when {
+          line.startsWith("Class descriptor") -> {
+            cls = line.substringAfter("'L").substringBefore(";'").replace('/', '.')
+            inits.getOrPut(cls!!) { HashSet() }
+          }
+          line.startsWith("name") && line.contains(": '") -> method = line.substringAfter(": '").removeSuffix("'")
+          line.startsWith("type") && line.contains(": '(") && method == "<init>" ->
+            cls?.let { inits.getValue(it).add(line.substringAfter(": '").removeSuffix("'")) }
+        }
+      }
+      if (proc.waitFor() != 0) fail("dexdump가 ${dex.name}에서 실패했다")
+    }
+    fun descriptor(type: String): String = when (type) {
+      "int" -> "I"; "long" -> "J"; "boolean" -> "Z"; "float" -> "F"; "double" -> "D"; "byte" -> "B"; "char" -> "C"; "short" -> "S"
+      else -> "L" + type.replace('.', '/') + ";"
+    }
+
+    val required = keepsFile.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+    val problems = required.mapNotNull { entry ->
+      val renameOk = entry.endsWith("| rename-ok")
+      val spec = entry.substringBefore("|").trim()
+      val cls = spec.substringBefore(":")
+      val args = spec.substringAfter("(").substringBefore(")").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+      val sig = args.joinToString("", "(", ")V") { descriptor(it) }
+      val out = renamed[cls] ?: cls
+      when {
+        !renameOk && out != cls -> "$spec — 이름이 $out(으)로 바뀌었다(이름 문자열로 찾으면 ClassNotFound)"
+        out !in inits -> "$spec — 결과물(dex)에 클래스가 없다"
+        sig !in inits.getValue(out) -> "$spec — 결과물(dex)에 생성자 $sig 이(가) 없다(있는 것: ${inits.getValue(out).sorted()})"
+        else -> null
+      }
+    }
+    if (problems.isNotEmpty()) {
+      fail(
+        "R8 결과에서 아래가 깨졌다 — 출시 빌드에서만 깨진다.\n" + problems.joinToString("\n") { "  $it" } +
+          "\nproguard-rules.pro에 그 클래스 · 생성자만 좁게 유지 규칙을 더한다(패키지 통째 유지 금지)."
+      )
+    }
+    logger.lifecycle("릴리스 유지 검사($variant): ${required.size}줄 모두 이름 · 생성자가 dex에 있음(dex ${dexes.size}개)")
+  }
+}
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {

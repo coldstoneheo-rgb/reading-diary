@@ -1,0 +1,114 @@
+# REPORT — 릴리스(R8) 빌드에서만 깨지는 곳 점검 (2026-12-01)
+
+발주: LC `life-coordinator-29` · `life-coordinator/handoffs/TASK-2026-1201-rd-release-build-check.md` · 워커 창 `reading-diary-5a`
+
+## 체크리스트(발주서 §2 완료 조건)
+
+- [x] 1. 정적 점검표 — 첫 줄 보고 15:1x
+- [x] 2. 실행 점검표(r8Debug · 디버그 견줌) — 18줄 · 깨짐 0
+- [x] 3. 깨진 곳 수정 — 해당 없음(깨진 곳 0)
+- [x] 4. 재발 방지 검사 — 양성 exit 0 · 음성 대조 exit 1(3/3 잡음)
+- [x] 5. 깨진 곳 0 근거 · 확인하지 못한 것(§5)
+- [ ] 6. 단위 시험 전체 · git status · draft PR head SHA · critic
+- [x] 7. 새 빌드 의견(§7)
+
+## 1. 정적 점검표
+
+**첫 줄: 같은 계정의 다른 앱(습관 기록 앱)에서 지워졌던 두 종류(WorkManager `OverwritingInputMerger` · Glance `ActionCallback`)는 이 앱에 해당 없다.**
+`gradle :app:dependencies --configuration releaseRuntimeClasspath` exit 0 → `androidx.work` · `androidx.glance` 0줄(직접 · 전이 모두).
+
+대상 빌드: 본 폴더 main 9a19a65 → `gradle :app:assembleR8Debug` exit 0(8분 11초) · APK 2,588,099바이트. r8Debug = release와 같은 R8 구성 + 디버그 키(`R8RulesPolicyTest.r8DebugIsReleaseWithTheDebugKey`가 고정).
+(`assembleReleaseR8Check`는 태스크 이름이 deny 규칙 `*gradle*assembleRelease*`에 걸려 실행하지 않았다.)
+
+확인 방법 두 가지를 견줬다:
+- dex: `dexdump`(build-tools 36.0.0)로 APK `classes.dex`를 덤프 → 클래스 서술자와 `<init>` 시그니처 대조.
+- seeds: `app/build/outputs/mapping/r8Debug/seeds.txt`(유지 규칙이 붙잡은 것)에 `클래스: 단순이름(인자)` 줄이 있는가.
+- **seeds는 «살아 있음»의 근거가 못 된다(critic 지적 · 실측):** seeds에 `kotlinx.coroutines.android.AndroidDispatcherFactory: AndroidDispatcherFactory()`가 있는데 dex의 그 클래스(`mb`)에는 `<init>`이 없다. 또 seeds는 이름이 바뀐(allowobfuscation) 클래스도 싣는다. mapping.txt는 이름이 안 바뀐 라이브러리 생성자를 싣지 않는다.
+  → 재발 방지 검사는 **mapping.txt(클래스 이름 유지) + 결과 dex(dexdump · 생성자 존재)** 로 판정한다(§4).
+
+| 종류 | 클래스 · 생성자 | 만드는 곳 | dex | seeds |
+|---|---|---|---|---|
+| 매니페스트 | `androidx.core.app.CoreComponentFactory()`(appComponentFactory · API 28+ 모든 컴포넌트 생성) | 시스템 | ✔ | ✔ |
+| 매니페스트 | `com.example.MainActivity()` | 런처 | ✔ | ✔ |
+| 매니페스트 | `androidx.core.content.FileProvider()` | 사진 촬영 · 공유 | ✔ | ✔ |
+| 매니페스트 | `androidx.room.MultiInstanceInvalidationService()` | Room | ✔ | ✔ |
+| 매니페스트 | `androidx.profileinstaller.ProfileInstallReceiver()` | profileinstaller | ✔ | ✔ |
+| 매니페스트 | `com.google.android.gms.common.api.GoogleApiActivity()` | Play 서비스 | ✔ | ✔ |
+| 매니페스트 | `com.google.mlkit.common.internal.MlKitInitProvider()` | ML Kit 시작 | ✔ | ✔ |
+| 매니페스트 | `com.google.mlkit.common.internal.MlKitComponentDiscoveryService()` | ML Kit 등록기 찾기 | ✔ | ✔ |
+| 매니페스트 | `com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity()` | 바코드 스캐너 | ✔ | ✔ |
+| 매니페스트 | datatransport `TransportBackendDiscovery()` · `AlarmManagerSchedulerBroadcastReceiver()` · `JobInfoSchedulerService()` | ML Kit 로깅 | ✔ ✔ ✔ | ✔ ✔ ✔ |
+| startup | `androidx.startup.InitializationProvider()` | 시작 | ✔ | ✔ |
+| startup | `EmojiCompatInitializer()` · `ProcessLifecycleInitializer()` · `ProfileInstallerInitializer()` | meta-data 이름 | ✔ ✔ ✔ | ✔ ✔ ✔ |
+| ML Kit 등록기 | `CommonComponentRegistrar()` · `VisionCommonRegistrar()` · `TextRegistrar()` | firebase-components meta-data | ✔ ✔ ✔ | ✔ ✔ ✔ |
+| datatransport | `com.google.android.datatransport.cct.CctBackendFactory()` | meta-data `backend:` | ✔ | ✔ |
+| Room | `com.example.data.AppDatabase_Impl()` | `Room.databaseBuilder`(AppDatabase.kt:43 · BackupRestore.kt:172) | ✔ | ✔ |
+| ViewModel | `ReadingViewModel(Application)` → 축소 이름 `o12` | `ViewModelProvider(this)` 기본 팩토리(MainActivity.kt:49) | ✔ | ✔ |
+| 서비스 로더 | coroutines `META-INF/services`(MainDispatcherFactory · CoroutineExceptionHandler) | R8이 서비스 파일을 축소 이름으로 다시 씀 · `AndroidDispatcherFactory`(mb)는 dex에 멤버 0(생성자도 없음) — coroutines 동봉 규칙(`-assumenosideeffects MainDispatcherLoader` 등)으로 R8이 서비스 로더를 직접 생성으로 바꾼 결과로 본다 | 표 아래 | — |
+
+해당 없음: WorkManager · Glance/위젯 · 알림 · kotlinx.serialization/Gson/Moshi(JSON은 org.json 손 파싱) · 의존성 주입 프레임워크 · `Class.forName`(앱 코드 0).
+서비스 로더 줄은 dex 정적 판정이 애매해서 실행 점검(앱이 열리고 코루틴 Main으로 화면이 그려짐)으로 닫는다.
+EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리 동봉 규칙 몫 → 실행 점검의 «키 저장 → 다시 켜기»로 본다.
+
+## 2. 실행 점검표(에뮬레이터)
+
+- 에뮬레이터 `lc_pixel8_api36`(`-gpu swiftshader_indirect` · 1080×2400) · 15:2x ~ 15:5x.
+- r8Debug: 위 APK(main 9a19a65)를 **새로 설치**(패키지 `.r8check` · 앞선 데이터 0 → 실제 책 사진 · 기록이 화면에 나올 일 없음). 사본 `D:\사진\reading-diary\release-check-20261201\apk\r8Debug-9a19a65.apk`.
+- 디버그 견줌: `gradle :app:assembleDebug` exit 0 → 기존 디버그 패키지 위에 `install -r`(데이터 유지 · 이 패키지 화면은 캡처하지 않고 UI 덤프 글자로만 판정).
+- 견본: 지어낸 4줄 글 그림(`/sdcard/Pictures/zz-sample-*.png` · 2번째 줄 밑줄 · 11-28 창이 만든 것). 책 이름은 지어낸 «R8 Check Book».
+- 판정: UI 덤프(uiautomator) 글자 + `logcat -b crash`(앱 항목) + `logcat`의 `FATAL|ClassNotFound|NoSuchMethod|Could not instantiate|InstantiationException` 줄. 캡처 폴더 `D:\사진\reading-diary\release-check-20261201\r8debug-9a19a65\`(레포 밖).
+
+| # | 길 | r8Debug | 근거(캡처 · 덤프 글자) | 디버그 견줌 |
+|---|---|---|---|---|
+| 1 | 앱 열기(첫 실행 · startup Initializer · Room 생성) | ✔ 빈 서재 | `01-first-launch` | ✔ 서재 열림 |
+| 2 | 책 검색(네트워크 · org.json) | ✔ 영문 검색어 → 결과 5 | `02-book-search` | ✔ 결과 5 |
+| 3 | 직접 입력 등록(Room 쓰기) | ✔ 전체 1 · 읽는 중 1 | `03-book-saved` | (이전 창) |
+| 4 | 상세 → 기록하기 → 사진 고르기 → 자르기 확정 | ✔ | `04-detail` · `05-photo-crop` | ✔ |
+| 5 | 틀 안 글자 읽기(ML Kit 등록기 · TFLite · datatransport) | ✔ «작은 새 한 마리가 나뭇가지 위에서 노래했다.»만(25자 · 1문장) | `06-ocr-result` · logcat `TFLite-in-PlayServices: Created interpreter` · `TransportRuntime … destination cct` | ✔ 같은 글자 · 같은 수 |
+| 6 | 쪽 13 넣고 저장(사진 보관 포함) | ✔ 기록 1 · p.13 · 기록 사진 | `07-saved-detail` | 저장 안 함(나가기 확인창 ✔) |
+| 7 | 기록 고치기(메모 더함) | ✔ 메모 «edited memo r8» | `08-edited` | — |
+| 8 | 목록 · 검색(문구 회상) | ✔ «memo» → 1개 · «zzz» → 0개 | `09-recall-search` | — |
+| 9 | 백업 내보내기(zip · 문서 저장 창) | ✔ «백업 파일을 만들었어요» · 52,281바이트 | `10-backup-made` | ✔ «백업 파일을 만들었어요» |
+| 10 | 기록 지우기 | ✔ 기록 0 | `11-record-deleted` | — |
+| 11 | 복원 | ✔ «책 1권 · 기록 1개 · 사진 1장으로 바꿨습니다» → 상세에 기록 · 메모 · 사진 돌아옴 | `12-restored` · `13-restored-detail` | — |
+| 12 | 바코드 스캐너(Play 코드 스캐너) | ✔ `BarcodeScanningActivityProxy` 앞 | `14-barcode-scanner` | ✔ 같은 액티비티 |
+| 13 | 키 저장(EncryptedSharedPreferences · Tink) | ✔ 가짜 값 → «키 등록됨 (기기 암호화 저장소)» | `15-key-saved` | (이전 창) |
+| 14 | 통계 · 기억 서랍 | ✔ 둘 다 열림 | `16-statistics` · `17-memory-drawer` | — |
+| 15 | 카메라 촬영(FileProvider) | ✔ 권한 → 카메라 앱 → 찍고 Done → 자르기 단계로 돌아옴 | `18-camera` · `19-camera-photo-in` | — |
+| 16 | 강제 종료 뒤 다시 켜기 | ✔ (pidof 빈 값 확인) 책 · 기록 · 메모 · 키 · 테마(올리브그린 → 미드나잇블루, 상단 픽셀 (244,239,230) → (22,29,51)) 유지 | `20-after-force-stop` | — |
+| 17 | 재부팅 뒤 | ✔ `adb reboot` → 책 · 기록 · 메모 유지 · crash 0 | `21-after-reboot` | — |
+| 18 | 알림 | 해당 없음(앱 코드에 `NotificationManager` · `NotificationCompat` · `AlarmManager` 0) | grep | — |
+
+전 구간 `logcat -b crash` 앱 항목 0 · `FATAL` 0 · `Could not instantiate` 0.
+
+**깨진 곳: 0.** (완료 조건 3은 해당 없음.)
+
+## 4. 재발 방지 검사(릴리스 유지 검사)
+
+- 목록 `app/release-keeps.txt` 22줄(§1 표 전부 · `CoreComponentFactory`는 critic 지적으로 더함). 꼴 `클래스: 단순이름(인자)`, 클래스 참조로 만드는 ViewModel 1줄만 `| rename-ok`.
+- 배선 `app/build.gradle.kts`: 이름이 `minify…WithR8`인 모든 태스크(release · r8Debug · releaseR8Check)의 doLast에서
+  ① `outputs/mapping/<변형>/mapping.txt` 클래스 줄로 이름이 그대로인지(rename-ok 제외) ② `intermediates/dex/<변형>/<태스크>/classes*.dex`를 SDK `dexdump`로 읽어 그 생성자 시그니처가 있는지 본다. 하나라도 어긋나면 `GradleException`으로 빌드가 멈춘다 → 사용자가 돌리는 `bundleRelease`도 같은 태스크를 지나므로 서명 번들 전에 멈춘다.
+- 1차안(seeds.txt 기준)은 critic 6/10 NEEDS_REVISION — seeds에 있는데 dex에 생성자가 없는 실측 반례 · 이름 바뀜을 못 잡음 · CoreComponentFactory 빠짐 → 2차안(위)으로 바꿨다. 1차안 양성 실행: `릴리스 유지 검사(r8Debug): 21줄 모두 seeds.txt에 있음`(16:0x).
+- 비용: 검사가 축소 태스크 안에 있어 목록 · 빌드 스크립트를 고치면 축소(약 3 ~ 8분)를 다시 돈다. 출력만 읽는 별도 태스크로 빼는 쪽이 캐시에 유리하지만, «assembleRelease/bundleRelease가 반드시 지나는 곳»을 단순하게 지키려고 지금 꼴로 뒀다.
+- 실행 근거(모두 worktree `fix/release-keeps-check` · `gradle --no-daemon -Pkotlin.compiler.execution.strategy=in-process`):
+  - 양성: `:app:minifyR8DebugWithR8 :app:testDebugUnitTest` exit 0(8분 41초) → 로그 `릴리스 유지 검사(r8Debug): 22줄 모두 이름 · 생성자가 dex에 있음(dex 1개)`.
+  - 음성 대조: 목록에 가짜 줄 3개(없는 클래스 · `MainActivity(int)` · rename-ok 없는 `AndroidDispatcherFactory()`)를 더해 `:app:minifyR8DebugWithR8` → **exit 1** · `Execution failed for task ':app:minifyR8DebugWithR8'` · 세 줄이 «dex에 클래스가 없다» / «생성자 (I)V 이(가) 없다(있는 것: [()V])» / «이름이 mb(으)로 바뀌었다»로 표시 → 목록 원복(22줄).
+  - 단위 시험 전체: 642 · 실패 0 · 건너뜀 1(첫 실행에서 새 시험 줄이 `ViewModelCleanupPolicyTest`의 «생성 코드» 글자 검사에 걸려 1 실패 → 그 줄을 나눠 단언하도록 고친 뒤 0).
+- 단위 시험(`R8RulesPolicyTest`): 목록 꼴 · 핵심 줄 · rename-ok는 ViewModel만 · 배선 문자열(mapping · dexdump · throw)을 고정. 배선이 실제로 멈추는지는 아래 음성 대조로만 보증된다.
+
+## 5. 깨진 곳 0의 근거 · 확인하지 못한 것
+
+근거: §1 표(22개 모두 dex에 클래스 · 생성자 · 이름 유지 — ViewModel만 축소 이름 `o12`, 클래스 참조라 무관) + §2 표(18줄 · crash 0 · 디버그 견줌 같음).
+테스터 손의 빌드(3번째 빌드 1.2 · 내용 = 22128eb/7c24d86)와 점검한 head(9a19a65)는 `app/build.gradle.kts` · `proguard-rules.pro` · `gradle/libs.versions.toml` · `AndroidManifest.xml`이 바이트 단위로 같다(`git diff --stat 7c24d86 9a19a65 -- …` 출력 0줄). 다른 곳은 #123 화면 · ViewModel 코드뿐이고 리플렉션 줄을 더하지 않았다 → 이 결론은 테스터 빌드에도 그대로 선다.
+
+확인하지 못한 것:
+- **Play가 서명 · 분할한 AAB 설치본** — 점검은 같은 R8 구성의 APK(r8Debug)로 했다. 코드 축소 결과는 같지만, Play 분할 APK · Play 앱 서명은 실기기 설치본에서만 보인다.
+- **API 28 미만(minSdk 24 ~ 27)** — 에뮬레이터는 API 36 하나. `CoreComponentFactory`를 안 쓰는 갈래 · 옛 Play 서비스는 못 봤다.
+- **ML Kit 한국어 모델을 처음 내려받는 기기** — 에뮬레이터는 이미 받아 둔 상태. Play 설치본은 매니페스트 `DEPENDENCIES`로 미리 받는다.
+- **정밀 분석(Gemini 실제 호출)** — 진짜 키가 필요해 하지 않았다(가짜 키 저장 · 다시 켜기 유지까지만).
+- 글로 공유 · 변경 이력 · 예시 2권 넣기 · 날짜 · 시각 고치기 · 책장 이동 — 이번에는 안 눌렀다(11-28 r8Debug 점검에서 공유 ✔).
+- 콘솔에서 테스터 게시 버전 · Alpha 3 검토 결과는 읽지 않았다(LC 쪽에서 보이는 값 기준).
+
+## 7. 새 빌드를 테스터에게 올려야 하나(워커 의견)
+
+**R8 때문에 새 빌드를 올릴 필요는 없다** — 테스터 빌드와 같은 R8 구성에서 이름으로 만들어지는 22개 · 실사용 18개 길이 모두 살아 있고 깨진 곳이 0이다. 재발 방지 검사는 다음 빌드(4번째)부터 서명 전에 걸러 주면 충분하다.
