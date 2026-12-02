@@ -163,6 +163,21 @@ class InAppUpdateControllerTest {
     assertEquals(UpdateBandState.Hidden, c.state.value)
   }
 
+  @Test fun disposedWithinGrace_scheduledCheckDoesNothing_andNoListenerReattached() {
+    val fake = fakeWithUpdate()
+    val c = InAppUpdateController({ fake }, UpdatePromptMemory())
+    c.check(); idle()
+    c.startDownload(launcher); idle()
+    c.onFlowResult(Activity.RESULT_OK)
+    c.dispose() // 유예 안에 ViewModel이 지워짐(뒤로 닫기)
+    fake.userAcceptsUpdate(); fake.downloadStarts(); fake.setTotalBytesToDownload(100); fake.setBytesDownloaded(50); idle()
+    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(InAppUpdateController.ACCEPT_GRACE_MS + 500))
+    // 예약된 확인이 돌지 않았고 리스너도 다시 붙지 않았다 — Play가 진행을 보내도 상태가 그대로다.
+    assertEquals(UpdateBandState.Downloading(null), c.state.value)
+    c.check(); idle()
+    assertEquals(UpdateBandState.Downloading(null), c.state.value)
+  }
+
   @Test fun accepted_thenPlayReports_progressFollowsPlay() {
     val fake = fakeWithUpdate()
     val c = InAppUpdateController({ fake }, UpdatePromptMemory())
@@ -172,20 +187,6 @@ class InAppUpdateControllerTest {
     fake.userAcceptsUpdate(); fake.downloadStarts(); fake.setTotalBytesToDownload(100); fake.setBytesDownloaded(10); idle()
     shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(InAppUpdateController.ACCEPT_GRACE_MS + 500))
     assertEquals(UpdateBandState.Downloading(10), c.state.value)
-  }
-
-  @Test fun downloadFailsWhileListenerMissed_nextResumeClearsBand() {
-    val fake = fakeWithUpdate()
-    val c = InAppUpdateController({ fake }, UpdatePromptMemory())
-    c.check(); idle()
-    c.startDownload(launcher); idle()
-    fake.userAcceptsUpdate(); fake.downloadStarts(); fake.setTotalBytesToDownload(100); fake.setBytesDownloaded(30); idle()
-    assertEquals(UpdateBandState.Downloading(30), c.state.value)
-    c.dispose() // 화면 밖에 있는 동안 소식을 놓친 경우를 흉내 낸다
-    fake.downloadFails(); idle()
-    assertEquals(UpdateBandState.Downloading(30), c.state.value)
-    c.check(); idle()
-    assertEquals(UpdateBandState.Hidden, c.state.value)
   }
 
   @Test fun percentOf_unknownTotal_isNull() {

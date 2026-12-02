@@ -57,6 +57,7 @@ class InAppUpdateController(
     private var listening = false
     /** 동의(RESULT_OK)를 받은 시각. Play가 PENDING · DOWNLOADING을 보내기 전 이 시각부터 [ACCEPT_GRACE_MS] 동안은 진행 띠를 내리지 않는다. */
     private var acceptedAt: Long? = null
+    private var disposed = false
     private val handler by lazy { Handler(Looper.getMainLooper()) }
 
     private val listener = InstallStateUpdatedListener { s ->
@@ -64,6 +65,7 @@ class InAppUpdateController(
     }
 
     fun check() {
+        if (disposed) return
         val m = manager ?: return
         runCatching {
             m.appUpdateInfo
@@ -115,6 +117,9 @@ class InAppUpdateController(
     }
 
     fun dispose() {
+        disposed = true
+        // 동의 뒤 예약해 둔 확인을 지운다 — 지워진 컨트롤러가 리스너를 다시 붙여 프로세스 끝까지 남기지 않게.
+        runCatching { handler.removeCallbacksAndMessages(null) }
         val m = manager ?: return
         if (listening) runCatching { m.unregisterListener(listener) }
         listening = false
