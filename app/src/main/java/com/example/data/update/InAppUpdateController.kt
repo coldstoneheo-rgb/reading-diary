@@ -99,6 +99,7 @@ class InAppUpdateController(
     fun onFlowResult(resultCode: Int) {
         val m = manager ?: return
         if (resultCode == Activity.RESULT_OK) {
+            memory.done = true // 동의 창 사이 프로세스가 새로 떠 기억이 비었어도 이번 실행에서 다시 묻지 않는다
             listen(m) // 동의 창이 떠 있는 동안 프로세스가 새로 떴어도 진행을 받는다
             if (_state.value == UpdateBandState.Hidden) _state.value = UpdateBandState.Downloading(null)
             acceptedAt = SystemClock.uptimeMillis()
