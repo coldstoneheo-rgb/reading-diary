@@ -57,7 +57,7 @@ class UpdateBandTest {
     var restart = 0
     show(UpdateBandState.Downloaded, onRestart = { restart++ })
     composeTestRule.onNodeWithText("새 버전 준비 끝").assertExists()
-    composeTestRule.onNodeWithText("다시 시작하면 바뀌며 기록은 그대로 남습니다.").assertExists()
+    composeTestRule.onNodeWithText("다시 시작해도 기록은 그대로 남습니다.").assertExists()
     composeTestRule.onNodeWithTag("update_later").assertDoesNotExist()
     composeTestRule.onNodeWithTag("update_restart").performClick()
     assertEquals(1, restart)

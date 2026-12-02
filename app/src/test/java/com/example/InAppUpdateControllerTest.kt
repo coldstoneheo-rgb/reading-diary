@@ -148,16 +148,30 @@ class InAppUpdateControllerTest {
     assertEquals(UpdateBandState.Downloaded, reopened.state.value)
   }
 
-  @Test fun acceptedButPlaySendsNothing_nextResumeClearsDownloadingBand() {
+  @Test fun accepted_progressBandStaysThroughFirstResume_thenClearsIfPlayNeverReports() {
     val fake = fakeWithUpdate()
     val c = InAppUpdateController({ fake }, UpdatePromptMemory())
     c.check(); idle()
     c.startDownload(launcher); idle()
     c.onFlowResult(Activity.RESULT_OK)
     assertEquals(UpdateBandState.Downloading(null), c.state.value)
-    // Play가 받기를 시작하지 않은 채(상태 소식 0) 앱이 다시 앞으로 온다.
+    // 동의 창이 닫히며 바로 오는 onResume: Play가 아직 PENDING을 보내기 전이어도 진행 띠는 남는다.
     c.check(); idle()
+    assertEquals(UpdateBandState.Downloading(null), c.state.value)
+    // Play 소식이 끝내 없으면 유예 뒤(앱을 떠나지 않아도) 띠를 내린다.
+    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(InAppUpdateController.ACCEPT_GRACE_MS + 500))
     assertEquals(UpdateBandState.Hidden, c.state.value)
+  }
+
+  @Test fun accepted_thenPlayReports_progressFollowsPlay() {
+    val fake = fakeWithUpdate()
+    val c = InAppUpdateController({ fake }, UpdatePromptMemory())
+    c.check(); idle()
+    c.startDownload(launcher); idle()
+    c.onFlowResult(Activity.RESULT_OK)
+    fake.userAcceptsUpdate(); fake.downloadStarts(); fake.setTotalBytesToDownload(100); fake.setBytesDownloaded(10); idle()
+    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(InAppUpdateController.ACCEPT_GRACE_MS + 500))
+    assertEquals(UpdateBandState.Downloading(10), c.state.value)
   }
 
   @Test fun downloadFailsWhileListenerMissed_nextResumeClearsBand() {

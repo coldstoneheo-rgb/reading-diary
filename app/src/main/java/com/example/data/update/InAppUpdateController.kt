@@ -1,6 +1,9 @@
 package com.example.data.update
 
 import android.app.Activity
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import com.google.android.play.core.appupdate.AppUpdateInfo
@@ -52,6 +55,9 @@ class InAppUpdateController(
 
     private var pendingInfo: AppUpdateInfo? = null
     private var listening = false
+    /** 동의(RESULT_OK)를 받은 시각. Play가 PENDING · DOWNLOADING을 보내기 전 이 시각부터 [ACCEPT_GRACE_MS] 동안은 진행 띠를 내리지 않는다. */
+    private var acceptedAt: Long? = null
+    private val handler by lazy { Handler(Looper.getMainLooper()) }
 
     private val listener = InstallStateUpdatedListener { s ->
         onInstallStatus(s.installStatus(), s.bytesDownloaded(), s.totalBytesToDownload())
@@ -93,6 +99,9 @@ class InAppUpdateController(
         if (resultCode == Activity.RESULT_OK) {
             listen(m) // 동의 창이 떠 있는 동안 프로세스가 새로 떴어도 진행을 받는다
             if (_state.value == UpdateBandState.Hidden) _state.value = UpdateBandState.Downloading(null)
+            acceptedAt = SystemClock.uptimeMillis()
+            // Play 소식이 끝내 없으면 유예가 지난 뒤 한 번 더 확인해 «받는 중(크기 모름)» 띠를 내린다(앱을 떠나지 않아도).
+            runCatching { handler.postDelayed({ check() }, ACCEPT_GRACE_MS + 100) }
         } else {
             memory.done = true
             if (_state.value !is UpdateBandState.Downloaded) _state.value = UpdateBandState.Hidden
@@ -135,7 +144,9 @@ class InAppUpdateController(
                 }
                 // Play가 받는 중 · 다 받음이 아니라고 하면 남은 진행 · 다시 시작 띠를 내린다 — 동의 뒤 Play가 상태를 보내지 않았거나,
                 // 화면 밖에 있는 동안 받기가 실패 · 취소돼 리스너를 놓친 경우에도 다음 onResume에서 띠가 닫을 길 없이 남지 않는다.
-                if (_state.value is UpdateBandState.Downloading || _state.value == UpdateBandState.Downloaded) {
+                // 단 동의 직후(유예 안)에는 Play가 아직 PENDING을 보내기 전일 수 있어 진행 띠를 남긴다(깜빡임 · 진행 안 보임 방지).
+                val inGrace = acceptedAt?.let { SystemClock.uptimeMillis() - it < ACCEPT_GRACE_MS } == true
+                if (!inGrace && (_state.value is UpdateBandState.Downloading || _state.value == UpdateBandState.Downloaded)) {
                     _state.value = UpdateBandState.Hidden
                 }
             }
@@ -143,6 +154,7 @@ class InAppUpdateController(
     }
 
     private fun onInstallStatus(status: Int, bytes: Long, total: Long) {
+        acceptedAt = null // Play 소식이 왔다 — 이제부터는 Play 상태를 그대로 따른다
         _state.value = when (status) {
             InstallStatus.PENDING, InstallStatus.DOWNLOADING -> UpdateBandState.Downloading(percentOf(bytes, total))
             InstallStatus.DOWNLOADED -> UpdateBandState.Downloaded
@@ -153,6 +165,8 @@ class InAppUpdateController(
     }
 
     internal companion object {
+        const val ACCEPT_GRACE_MS = 30_000L
+
         fun percentOf(bytes: Long, total: Long): Int? =
             if (total <= 0L) null else ((bytes.coerceAtLeast(0L) * 100L) / total).toInt().coerceIn(0, 100)
     }

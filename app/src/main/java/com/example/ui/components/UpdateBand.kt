@@ -38,7 +38,7 @@ internal object UpdateBandText {
     const val DOWNLOADING_TITLE = "새 버전 받는 중"
     const val DOWNLOADING_BODY = "받는 동안에도 앱을 그대로 쓸 수 있습니다."
     const val DOWNLOADED_TITLE = "새 버전 준비 끝"
-    const val DOWNLOADED_BODY = "다시 시작하면 바뀌며 기록은 그대로 남습니다."
+    const val DOWNLOADED_BODY = "다시 시작해도 기록은 그대로 남습니다."
     const val RESTART = "다시 시작"
 
     fun downloadingBody(percent: Int?): String = if (percent == null) DOWNLOADING_BODY else "$percent% · $DOWNLOADING_BODY"
