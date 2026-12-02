@@ -148,6 +148,32 @@ class InAppUpdateControllerTest {
     assertEquals(UpdateBandState.Downloaded, reopened.state.value)
   }
 
+  @Test fun acceptedButPlaySendsNothing_nextResumeClearsDownloadingBand() {
+    val fake = fakeWithUpdate()
+    val c = InAppUpdateController({ fake }, UpdatePromptMemory())
+    c.check(); idle()
+    c.startDownload(launcher); idle()
+    c.onFlowResult(Activity.RESULT_OK)
+    assertEquals(UpdateBandState.Downloading(null), c.state.value)
+    // Play가 받기를 시작하지 않은 채(상태 소식 0) 앱이 다시 앞으로 온다.
+    c.check(); idle()
+    assertEquals(UpdateBandState.Hidden, c.state.value)
+  }
+
+  @Test fun downloadFailsWhileListenerMissed_nextResumeClearsBand() {
+    val fake = fakeWithUpdate()
+    val c = InAppUpdateController({ fake }, UpdatePromptMemory())
+    c.check(); idle()
+    c.startDownload(launcher); idle()
+    fake.userAcceptsUpdate(); fake.downloadStarts(); fake.setTotalBytesToDownload(100); fake.setBytesDownloaded(30); idle()
+    assertEquals(UpdateBandState.Downloading(30), c.state.value)
+    c.dispose() // 화면 밖에 있는 동안 소식을 놓친 경우를 흉내 낸다
+    fake.downloadFails(); idle()
+    assertEquals(UpdateBandState.Downloading(30), c.state.value)
+    c.check(); idle()
+    assertEquals(UpdateBandState.Hidden, c.state.value)
+  }
+
   @Test fun percentOf_unknownTotal_isNull() {
     assertEquals(null, InAppUpdateController.percentOf(10, 0))
     assertEquals(100, InAppUpdateController.percentOf(300, 200))

@@ -133,6 +133,11 @@ class InAppUpdateController(
                     pendingInfo = null
                     _state.value = UpdateBandState.Hidden
                 }
+                // Play가 받는 중 · 다 받음이 아니라고 하면 남은 진행 · 다시 시작 띠를 내린다 — 동의 뒤 Play가 상태를 보내지 않았거나,
+                // 화면 밖에 있는 동안 받기가 실패 · 취소돼 리스너를 놓친 경우에도 다음 onResume에서 띠가 닫을 길 없이 남지 않는다.
+                if (_state.value is UpdateBandState.Downloading || _state.value == UpdateBandState.Downloaded) {
+                    _state.value = UpdateBandState.Hidden
+                }
             }
         }
     }

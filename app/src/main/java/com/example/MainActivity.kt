@@ -42,9 +42,7 @@ import com.example.ui.screens.KnowledgeDrawerScreen
 import com.example.ui.screens.PhraseRecallScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.isDarkAppTheme
-import com.example.data.update.InAppUpdateController
 import com.example.data.update.UpdateBandState
-import com.example.debugtools.UpdateManagerSource
 import com.example.ui.components.UpdateBand
 import com.example.ui.viewmodel.AppUpdateViewModel
 import com.example.ui.viewmodel.ReadingViewModel
@@ -57,9 +55,7 @@ class MainActivity : ComponentActivity() {
     private val updateViewModel: AppUpdateViewModel by lazy {
         val app = application
         val launchIntent = intent
-        ViewModelProvider(this, AppUpdateViewModel.factory {
-            InAppUpdateController { UpdateManagerSource.create(app, launchIntent) }
-        })[AppUpdateViewModel::class.java]
+        ViewModelProvider(this, AppUpdateViewModel.forApp(app, launchIntent))[AppUpdateViewModel::class.java]
     }
     private val updateFlowLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         updateViewModel.controller.onFlowResult(result.resultCode)
