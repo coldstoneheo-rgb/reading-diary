@@ -1,4 +1,4 @@
-# TASK-2026-1202 문장서랍 앱 안 «새 버전» 알림 — REPORT (작성 중)
+# TASK-2026-1202 문장서랍 앱 안 «새 버전» 알림 — REPORT
 
 > LC 발주(12-02) · 가지 `feature/inapp-update` · draft PR #128 · base main `9a19a65`
 
@@ -6,9 +6,9 @@
 
 - [x] 1. 공식 문서 확인(아래 §1)
 - [x] 2. 구현(열 때 확인 → 알림 → 진행 → 다시 시작 · 실패는 조용히)
-- [ ] 3. 단위 시험 네 길 + 게이트 보정 · 출력 끝 30줄(§3)
-- [ ] 4. 에뮬레이터 낮 · 밤 캡처 → `D:\사진\reading-diary\inapp-update-20261202\`
-- [ ] 5. releaseR8Check(R8) 통과 · 크기 증가 수치
+- [x] 3. 단위 시험 네 길 + 게이트 보정(§3)
+- [x] 4. 에뮬레이터 낮 · 밤 캡처(§4) → `D:\사진\reading-diary\inapp-update-20261202\`
+- [~] 5. releaseR8Check(R8) 통과 · 6,093,884바이트 — main 기준선은 메모리 부족으로 미측정(§5)
 - [~] 6. draft PR #128 · 이 REPORT
 - [x] 게이트 보정: 생성자 배선(B1) · 배선 시험 · 받는 중 띠 정리 · 화면 밀림 답(§2) · 다른 앱 발주 ID 제거
 
@@ -36,5 +36,39 @@
 
 ## 3. 검증 기록
 
-- gradle 1차: 시험 컴파일 실패(import 1건). 2차: 메모리 부족으로 강제 종료. 3차: `compileDebugKotlin` 실패 — 생성자 인자 순서를 바꾼 뒤 뒤따르는 람다가 `memory`로 들어감(B1, LC 게이트 · PR CI가 잡음). 4차: 대상 시험 31/0(FirstRun 9 · 컨트롤러 9 · R8 정책 3 · 띠 10) + 띠 기준 이미지 6장 기록.
-- critic 1차 6/10 NEEDS_REVISION(심각 0) → 지적 2 · 3 · 5 · 6 · 7 고침, 4(촬영 화면 사진 높이)는 한계 + 캡처.
+마지막 head `892f573`의 CI(`testDebugUnitTest --rerun`, 전체)가 정본이다 — 결과는 PR 검증 절에 적는다.
+
+| 실행 | head | 결과 |
+|---|---|---|
+| 전체 `verifyRoborazziDebug`(로컬) | aaaef9d 직전(문구 2줄 · 유예 · dispose 보정 전) | 663개 · 실패 0 · 건너뜀 1 · 기준 이미지 비교 통과 · 11m25s |
+| PR CI | aaaef9d | 초록(run 46815741074) |
+| 대상 시험(로컬) | c0b872f | `InAppUpdateControllerTest` 12/0 · `AppUpdateWiringTest` 2/0 · `UpdateBandTest` 10/0 · 띠 기준 이미지 6장 재기록 |
+| PR CI | c0b872f | 664개 중 1 실패 — `OcrDiaryPhotoScreenTest.newRecord_keepsPickedPhoto_withoutCheckbox`(이 PR 코드를 타지 않는 시험 · 로컬 전체와 aaaef9d CI에서 통과 → 불안정으로 봄, 다음 CI로 확인) |
+| 대상 시험 | 892f573(dispose 보정) | 컨트롤러 12개(«소식 놓친 채 실패» 1개 빼고 «유예 안 dispose» 1개 더함) — CI로 확인 |
+
+시험이 고정하는 것: 새 판 있음 → 받기 → 진행(42%) → 끝 → 다시 시작(설치 화면) → 설치 끝 Hidden · «나중에»(같은 ViewModel · 새 ViewModel 같은 프로세스 = 안 물음 / 새 프로세스 = 물음) · Play 동의 거절 · 새 판 없음 · 확인 실패 · 관리자 생성 실패 · 다운로드 실패 · 다 받아 둔 판 재진입 · 동의 뒤 유예(첫 확인 유지 → 유예 뒤 Hidden · Play 소식이 오면 진행을 따름) · 유예 안 dispose · 진행률 계산 · MainActivity 배선(forApp) · 띠 문구 · 단추 · 낭독은 제목만(liveRegion 1개).
+
+gradle 실행 이력: 1차 시험 컴파일 실패(import) · 2차 메모리 부족 강제 종료 · 3차 B1 컴파일 실패 · 4차 대상 31/0 · 5차 전체 663/0 · 6~7차 띠 재기록 + assembleDebug · 8~9차 대상 + assembleDebug · releaseR8Check 브랜치 성공 · main 기준선 메모리 부족 강제 종료.
+
+critic 1차 6/10 NEEDS_REVISION(심각 0) → 지적 2 · 3 · 5 · 6 · 7 고침, 4(촬영 화면 사진 높이)는 캡처 17로 확인 — Pixel 8(411×914dp)에서 띠가 떠 있어도 «자르기 확정»이 첫 화면 안(1614~1667px). LC 게이트 FAIL(B1) → 조건부 PASS → 보정(유예 · 문구 · dispose).
+
+## 4. 화면 확인(에뮬레이터 Pixel 8 · API 36 · 디버그 + 가짜 관리자)
+
+`D:\사진\reading-diary\inapp-update-20261202\` — 견본 기록(«sample» · 저작권 끝난 예시 2권)만 찍힘, 책 본문 · 사용자 사진 0.
+
+- 10 책 목록 · 11 빈 목록(«읽은 책») · 12 / 13 / 14 기록 7개 끝까지 내림 × 새 버전 / 받는 중 30% / 준비 끝 · 15 입력(촬영) 화면 · 16 키보드 올린 입력 화면 — 각각 `_day` · `_night`.
+- 17 띠가 떠 있는 촬영(자르기) 화면 · 밤.
+- 01~08: 앞 head의 낮 캡처(빈 서재 세 상태 · 다시 시작 뒤 띠 내려감 · 기록 1개 · 입력 화면 · 키보드). 03은 옛 문구.
+- 본 것: 띠가 위 막대 · 목록 맨 아래 카드 · «기록하기» · 입력 칸 · «자르기 확정»을 가리지 않음 · 상태 표시줄을 두 번 비우지 않음 · 받는 중 · 준비 끝 띠 높이 같음 · 본문 한 줄.
+
+## 5. 릴리스 빌드(R8)
+
+- `scripts/measure-r8.sh`(releaseR8Check · 서명 0) 브랜치 c0b872f 소스: BUILD 성공 · `missing_rules.txt` 없음 · AAB 6,093,884바이트(상한 10,400,000 이하).
+- main 9a19a65 기준선 측정은 시스템 메모리 부족으로 강제 종료돼 **증가 수치는 미측정**. 다시 재려면 `bash scripts/measure-r8.sh`를 main 체크아웃에서 1회.
+- #127(release-keeps 검사)은 main에 없어 이 판에서 돌지 않았다. 이 PR은 이름으로 만드는 클래스를 더하지 않는다(ViewModel은 initializer 팩토리 · 라이브러리 자체 consumer 규칙).
+
+## 6. 이 PR 밖 · 다음 몫
+
+- 기록 목록을 끝까지 내려도 마지막 카드 글 일부가 «기록하기» FAB에 가린다(캡처 14) — BookDetailScreen 배치, main에서도 같음(이 PR은 그 화면을 건드리지 않음).
+- 실제 Play 설치본에서 띠가 뜨는지: 미확인 — 이 판이 트랙에 올라간 **다음** 판부터 볼 수 있다. ① 이 판을 비공개 트랙으로 내보내 테스터 기기에서 Play로 설치 ② versionCode를 올린 판을 같은 트랙에 올려 검토가 끝난 뒤 그 기기에서 앱을 열면 «새 버전» 띠가 떠야 한다.
+- 어절 줄바꿈(WordBreak.Phrase)은 API 33 이상에서만 — 본문을 393dp 한 줄에 들게 줄여 아래 API에서도 끊김이 없게 했다(큰 글꼴 설정에서는 줄이 바뀔 수 있음).
