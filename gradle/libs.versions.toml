@@ -35,11 +35,13 @@ roborazzi = "1.59.0"
 json = "20240303"
 mlkitTextRecognitionKorean = "16.0.1"
 playServicesCodeScanner = "16.1.0"
+playAppUpdate = "2.1.0"
 firebaseBom = "34.12.0"
 secretsGradlePlugin = "2.0.1"
 securityCrypto = "1.1.0-alpha06"
 
 [libraries]
+play-app-update = { group = "com.google.android.play", name = "app-update", version.ref = "playAppUpdate" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
