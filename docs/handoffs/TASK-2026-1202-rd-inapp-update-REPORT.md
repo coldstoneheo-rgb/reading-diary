@@ -8,8 +8,8 @@
 - [x] 2. 구현(열 때 확인 → 알림 → 진행 → 다시 시작 · 실패는 조용히)
 - [x] 3. 단위 시험 네 길 + 게이트 보정(§3)
 - [x] 4. 에뮬레이터 낮 · 밤 캡처(§4) → `D:\사진\reading-diary\inapp-update-20261202\`
-- [~] 5. releaseR8Check(R8) 통과 · 6,093,884바이트 — main 기준선은 메모리 부족으로 미측정(§5)
-- [~] 6. draft PR #128 · 이 REPORT
+- [x] 5. releaseR8Check 통과 · AAB 6,093,884바이트(상한 10,400,000 이하) · main 대비 증가분은 미측정(메모리 부족으로 종료 1회 · 재실행 생략, LC 결정)
+- [x] 6. draft PR #128 · 이 REPORT
 - [x] 게이트 보정: 생성자 배선(B1) · 배선 시험 · 받는 중 띠 정리 · 화면 밀림 답(§2) · 다른 앱 발주 ID 제거
 
 ## 1. 공식 문서 근거
@@ -44,7 +44,7 @@
 | PR CI | aaaef9d | 초록(run 46815741074) |
 | 대상 시험(로컬) | c0b872f | `InAppUpdateControllerTest` 12/0 · `AppUpdateWiringTest` 2/0 · `UpdateBandTest` 10/0 · 띠 기준 이미지 6장 재기록 |
 | PR CI | c0b872f | 664개 중 1 실패 — `OcrDiaryPhotoScreenTest.newRecord_keepsPickedPhoto_withoutCheckbox`(이 PR 코드를 타지 않는 시험 · 로컬 전체와 aaaef9d CI에서 통과 → 불안정으로 봄, 다음 CI로 확인) |
-| 대상 시험 | 892f573(dispose 보정) | 컨트롤러 12개(«소식 놓친 채 실패» 1개 빼고 «유예 안 dispose» 1개 더함) — CI로 확인 |
+| PR CI | 50e730f(dispose 보정 + 문서) | 1회차: Robolectric이 Maven에서 android-all을 받지 못해(`MavenArtifactFetcher` IOException) 323개 중 60개가 클래스 시작부터 실패 — CI 기반 문제 → 실패 잡만 재실행 → **초록**(run 46821023012, 전체 `testDebugUnitTest --rerun` · `OcrDiaryPhotoScreenTest` 포함). 컨트롤러 시험은 12개(«소식 놓친 채 실패» 1개 빼고 «유예 안 dispose» 1개 더함) |
 
 시험이 고정하는 것: 새 판 있음 → 받기 → 진행(42%) → 끝 → 다시 시작(설치 화면) → 설치 끝 Hidden · «나중에»(같은 ViewModel · 새 ViewModel 같은 프로세스 = 안 물음 / 새 프로세스 = 물음) · Play 동의 거절 · 새 판 없음 · 확인 실패 · 관리자 생성 실패 · 다운로드 실패 · 다 받아 둔 판 재진입 · 동의 뒤 유예(첫 확인 유지 → 유예 뒤 Hidden · Play 소식이 오면 진행을 따름) · 유예 안 dispose · 진행률 계산 · MainActivity 배선(forApp) · 띠 문구 · 단추 · 낭독은 제목만(liveRegion 1개).
 
@@ -64,7 +64,7 @@ critic 1차 6/10 NEEDS_REVISION(심각 0) → 지적 2 · 3 · 5 · 6 · 7 고�
 ## 5. 릴리스 빌드(R8)
 
 - `scripts/measure-r8.sh`(releaseR8Check · 서명 0) 브랜치 c0b872f 소스: BUILD 성공 · `missing_rules.txt` 없음 · AAB 6,093,884바이트(상한 10,400,000 이하).
-- main 9a19a65 기준선 측정은 시스템 메모리 부족으로 강제 종료돼 **증가 수치는 미측정**. 다시 재려면 `bash scripts/measure-r8.sh`를 main 체크아웃에서 1회.
+- main 대비 증가분은 미측정(메모리 부족으로 종료 1회 · 재실행 생략, LC 결정). 판정에 쓰는 «R8 통과 · 상한 이하»는 둘 다 실측. 필요하면 `bash scripts/measure-r8.sh`를 main 체크아웃에서 1회.
 - #127(release-keeps 검사)은 main에 없어 이 판에서 돌지 않았다. 이 PR은 이름으로 만드는 클래스를 더하지 않는다(ViewModel은 initializer 팩토리 · 라이브러리 자체 consumer 규칙).
 
 ## 6. 이 PR 밖 · 다음 몫
