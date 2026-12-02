@@ -150,6 +150,8 @@ dependencies {
   implementation(libs.okhttp)
   implementation(libs.play.services.mlkit.text.recognition.korean)
   implementation(libs.play.services.code.scanner)
+  // 앱 안 새 버전 알림(Play 인앱 업데이트 «유연한» 흐름). ktx는 쓰지 않는다 — Task 콜백만 쓴다.
+  implementation(libs.play.app.update)
   // implementation(libs.play.services.location)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

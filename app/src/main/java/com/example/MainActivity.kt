@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,12 +42,24 @@ import com.example.ui.screens.KnowledgeDrawerScreen
 import com.example.ui.screens.PhraseRecallScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.isDarkAppTheme
+import com.example.data.update.UpdateBandState
+import com.example.ui.components.UpdateBand
+import com.example.ui.viewmodel.AppUpdateViewModel
 import com.example.ui.viewmodel.ReadingViewModel
 import com.example.ui.viewmodel.Screen
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val viewModel: ReadingViewModel by lazy { ViewModelProvider(this)[ReadingViewModel::class.java] }
+    // 앱 안 «새 버전» 띠(Play 인앱 업데이트 · 유연한 흐름). 관리자를 만드는 호출도 컨트롤러의 실패 처리 안에서 돈다.
+    private val updateViewModel: AppUpdateViewModel by lazy {
+        val app = application
+        val launchIntent = intent
+        ViewModelProvider(this, AppUpdateViewModel.forApp(app, launchIntent))[AppUpdateViewModel::class.java]
+    }
+    private val updateFlowLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        updateViewModel.controller.onFlowResult(result.resultCode)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,10 +78,29 @@ class MainActivity : ComponentActivity() {
                 applySystemBarStyle(currentThemeId)
                 onDispose {}
             }
+            val updateState by updateViewModel.controller.state.collectAsState()
             MyApplicationTheme(themeId = currentThemeId) {
-                MainAppEntry(viewModel)
+                MainAppEntry(
+                    viewModel,
+                    updateBand = if (updateState == UpdateBandState.Hidden) null else {
+                        {
+                        UpdateBand(
+                            state = updateState,
+                            onLater = { updateViewModel.controller.later() },
+                            onDownload = { updateViewModel.controller.startDownload(updateFlowLauncher) },
+                            onRestart = { updateViewModel.controller.restart() }
+                        )
+                        }
+                    }
+                )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 앱을 열 때 · 앞으로 돌아올 때 확인한다. 다 받아 둔 판이 있으면 «다시 시작» 띠를 다시 띄운다(공식 문서 권고).
+        updateViewModel.controller.check()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -96,7 +128,11 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainAppEntry(viewModel: ReadingViewModel) {
+fun MainAppEntry(
+    viewModel: ReadingViewModel,
+    /** 앱 안 «새 버전» 띠. null이면 띠 없음. */
+    updateBand: (@Composable () -> Unit)? = null
+) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -378,11 +414,21 @@ fun MainAppEntry(viewModel: ReadingViewModel) {
             }
         },
         content = {
-            // Main content screens with fluid scale slide animations
-            Box(
+            // 띠는 겹쳐 그리지 않고 화면을 아래로 민다 — 목록 맨 아래 · 촬영 단추 · 스낵바를 가리지 않는다.
+            // 띠가 상태 표시줄 높이를 먹으므로 아래 화면(Scaffold · TopAppBar)에서는 그만큼을 소비해 두 번 비우지 않는다.
+            // 띠는 애니메이션 없이 붙고 떨어진다 — 소비와 띠 높이가 같은 프레임에 바뀌어 위 막대가 튀지 않는다.
+            val bandShown = updateBand != null
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
+            ) {
+            updateBand?.invoke()
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .then(if (bandShown) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
             ) {
                 AnimatedContent(
                     targetState = currentScreen,
@@ -447,6 +493,7 @@ fun MainAppEntry(viewModel: ReadingViewModel) {
                         }
                     }
                 }
+            }
             }
         }
     )
