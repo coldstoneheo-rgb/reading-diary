@@ -653,7 +653,7 @@ fun SettingsScreen(viewModel: ReadingViewModel) {
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     // 실제 머지 이력만 적는다(ADR-003 Q8). 버전 번호는 릴리스 때 오너가 정한 값(app/build.gradle.kts)을 따른다.
                                     // 4번째 빌드(1.3)
-                                    Text("• 새 버전이 나오면 앱 위쪽 띠로 알리고, 받는 동안 진행률을, 다 받으면 «다시 시작»을 보여 줌", style = MaterialTheme.typography.bodySmall)
+                                    Text("• 새 버전이 나오면 앱 위쪽 띠로 알리고, 받는 동안 진행률을, 다 받으면 \"다시 시작\"을 보여 줌", style = MaterialTheme.typography.bodySmall)
                                     Text("• 정밀 분석 결과를 기록 화면의 카드에 남겨 둠(창을 닫아도 사라지지 않음)", style = MaterialTheme.typography.bodySmall)
                                     // 3번째 빌드(1.2)
                                     Text("• 줄 끝에서 둘로 갈라지던 밑줄 낱말을 붙여서 담음(그 자리를 누르면 띄움)", style = MaterialTheme.typography.bodySmall)
