@@ -119,7 +119,8 @@
 |---|---|---|---|---|---|---|
 | 앱 활동 › 앱 내 검색 기록 | 예 | 아니요(사용자가 시작한 전송 — 10787469 «specific user-initiated action») | **아니요** | 선택 | 앱 기능 | N1 · N2 · N2-1. 받는 쪽(카카오 · Google)이 저장하지 않는다는 근거가 없다 |
 | 사진 및 동영상 › 사진 | 예 | 아니요(사진마다 확인 = 사용자가 시작 + 앱 안 고지 · 동의) | **아니요** | 선택 | 앱 기능 | N6. 보관은 Gemini API 약관을 따른다(처리방침 5항) |
-| 앱 정보 및 성능 › 진단 · 기타 성능 데이터 | 예 | 아니요(ML Kit 문서 «does not transfer this data to third-parties» · Google을 SDK 제공자로 봄) | 아니요 | 필수 | 분석 | ML Kit SDK: 기기 정보 · 앱 버전 · 지연 · 오류 코드 |
+| 앱 정보 및 성능 › 진단 | 예 | 아니요(ML Kit 문서 «does not transfer this data to third-parties» · Google을 SDK 제공자로 봄) | 아니요 | 필수 | 분석 · **앱 기능**(4번째 빌드부터) | ML Kit SDK: 기기 정보 · 앱 버전 · 지연 · 오류 코드. 앱 기능: Play 인앱 업데이트(`app-update` 2.1.0, #128)가 새 판 유무 · 크기 판단에 기기 메타데이터 · 앱 버전 · 설치된 모듈 목록을 Google에 보낸다(developer.android.com/guide/playcore/in-app-updates «Data safety» 절). 10787469 «This includes user data transmitted off device from your app by libraries and/or SDKs used in your app» · Play 라이브러리를 빼 주는 문장 없음 |
+| 앱 정보 및 성능 › 기타 앱 성능 데이터 | 예 | 아니요 | 아니요 | 필수 | 분석 | ML Kit SDK(위 줄과 같은 근거) |
 | 기기 또는 기타 ID | 예 | 아니요 | 아니요 | 필수 | 분석 | ML Kit «For thin features: Device identifier … Per-installation identifiers» — 이 앱은 thin(`play-services-mlkit-*`) |
 | 그 밖 전부 | 아니요 | | | | | N9(글로 공유) · N7-1(마크다운) · N8(zip)은 사용자가 고른 앱 · 위치로 나가는 사용자 시작 전송이라 공유로 적지 않는다. 앱이 선언한 권한 `INTERNET` · `CAMERA`(병합 매니페스트에는 의존성이 더한 `ACCESS_NETWORK_STATE`도 있다) |
 

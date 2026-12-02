@@ -163,6 +163,19 @@ class InAppUpdateControllerTest {
     assertEquals(UpdateBandState.Hidden, c.state.value)
   }
 
+  @Test fun acceptedAfterProcessRestart_playSilent_doesNotAskAgainAfterGrace() {
+    // 동의 창이 떠 있는 동안 프로세스가 새로 떴다 — 새 기억 · 새 컨트롤러가 RESULT_OK만 받는다.
+    val fake = fakeWithUpdate()
+    val memory = UpdatePromptMemory()
+    val c = InAppUpdateController({ fake }, memory)
+    c.onFlowResult(Activity.RESULT_OK)
+    assertTrue(memory.done)
+    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(InAppUpdateController.ACCEPT_GRACE_MS + 500))
+    assertEquals(UpdateBandState.Hidden, c.state.value)
+    c.check(); idle() // 다음 onResume — Play는 여전히 «새 판 있음»
+    assertEquals(UpdateBandState.Hidden, c.state.value)
+  }
+
   @Test fun disposedWithinGrace_scheduledCheckDoesNothing_andNoListenerReattached() {
     val fake = fakeWithUpdate()
     val c = InAppUpdateController({ fake }, UpdatePromptMemory())
