@@ -9,7 +9,7 @@
   ],
   "next_actions": [
     "아침에 이을 것 1: [HEAVY?] → #127 `minifyR8DebugWithR8 testDebugUnitTest --tests com.example.R8RulesPolicyTest`(명령 앞 -Xmx2g · workers 2) 로그 «23줄 모두 …» → critic → [GATE?]",
-    "아침에 이을 것 2: #132 메인 체크아웃을 640a8a1(또는 그 뒤 head)로 detach → assembleDebug(키 제자리 · 복사 0) → git checkout main(로컬 main 당기지 않음) → 에뮬레이터 캡처 4종(홈 · 최근 앱 · 앱 정보 · 테마 아이콘) → D:\\사진\reading-diary\\icon-apply-20261203\\ → [GATE?]",
+    "아침에 이을 것 2: #132 메인 체크아웃을 640a8a1(또는 그 뒤 head)로 detach → assembleDebug(키 제자리 · 복사 0) → git checkout main(로컬 main 당기지 않음) → 에뮬레이터 캡처 4종(홈 · 최근 앱 · 앱 정보 · 테마 아이콘) → D:/사진/reading-diary/icon-apply-20261203/ → [GATE?]",
     "아침에 이을 것 3: 콘솔 비공개 테스트 «8일» 재확인(읽기만) → 준비표 ㉠ 재확인 칸"
   ],
   "metrics": {
