@@ -140,3 +140,23 @@ EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리
 - 의존성(ML Kit · Play 서비스 · androidx)을 올리거나 이름으로 만드는 클래스를 더하면 `app/release-keeps.txt`에 줄을 더한다.
 - 확인하지 못한 것: §5(Play 분할 AAB 설치본 · API 28 미만 · Gemini 실제 호출 · 콘솔 게시 버전).
 - 에뮬레이터: r8Debug(`.r8check`)에 지어낸 책 1권 · 기록 1건이 남아 있다. Download에 이 창이 만든 백업 zip 2개(12-01 · 지어낸 데이터)가 있다.
+
+## 8. 12-03 추가 발주(LC `[TASK+]` origin:lc · #132 뒤) — 진짜 규칙을 지운 음성 대조
+
+창 `reading-diary` 12-03 저녁 · LC `life-coordinator-78`. main을 이 가지에 합침(17cb9b4 · 충돌 0) 뒤 실행.
+
+- [x] ① 필요한 클래스 하나가 실제로 빠지면 검사가 멈춘다 — §4의 음성 대조는 **목록에 가짜 줄**을 더한 것이고, 이번에는 **진짜 유지 규칙**을 지웠다.
+  - 조작: `app/proguard-rules.pro:28` `-keep class com.google.mlkit.**Registrar { <init>(); }`(#92 수정 줄) 한 줄을 지운 채 `gradle :app:minifyR8DebugWithR8 --max-workers=2 -Dorg.gradle.jvmargs=-Xmx2g`(21:18 ~ 21:22).
+  - 결과: `> Task :app:minifyR8DebugWithR8 FAILED` · `BUILD FAILED in 4m 39s` · 멈춘 글자:
+    ```
+    > 릴리스 유지 검사 실패(r8Debug): R8 결과에서 아래가 깨졌다 — 출시 빌드에서만 깨진다.
+        com.google.mlkit.common.internal.CommonComponentRegistrar: CommonComponentRegistrar() — 결과물(dex)에 생성자 ()V 이(가) 없다(있는 것: [])
+        com.google.mlkit.vision.common.internal.VisionCommonRegistrar: VisionCommonRegistrar() — 결과물(dex)에 생성자 ()V 이(가) 없다(있는 것: [])
+        com.google.mlkit.vision.text.internal.TextRegistrar: TextRegistrar() — 결과물(dex)에 생성자 ()V 이(가) 없다(있는 것: [])
+      proguard-rules.pro에 그 클래스 · 생성자만 좁게 유지 규칙을 더한다(패키지 통째 유지 금지).
+    ```
+  - 원복: `git checkout -- app/proguard-rules.pro` → 변경 0 · 커밋 0.
+  - (21:07 첫 회차는 같은 조작이었으나 `FAILED` 줄 직후 Claude Code가 «시스템 메모리 부족»으로 명령을 끊어 오류 글자를 못 잡았다 → 증거로 쓰지 않음.)
+- [x] ② **#92 종류를 잡는다는 근거 1줄:** #92(출시 빌드에서만 글자 인식이 깨짐)는 R8이 ML Kit 등록기 생성자를 지워 생긴 것이고, 그 수정 줄을 지우면 이 검사가 바로 그 세 등록기 이름으로 `minify…WithR8`을 멈춘다 — 사용자의 `bundleRelease`도 같은 태스크를 지나므로 서명 번들 전에 멈춘다.
+- [x] ③ 원복 뒤 양성 + 전체 시험: `gradle :app:minifyR8DebugWithR8 :app:testDebugUnitTest --max-workers=2 -Dorg.gradle.jvmargs=-Xmx2g`(head 17cb9b4 · 21:23 ~ 21:34) → `BUILD SUCCESSFUL in 11m 49s` · 단위 시험 667 · 실패 0 · 오류 0 · 건너뜀 1. critic · `[GATE?]`는 아래 줄.
+- 실행 옵션은 명령 앞에만 줬다(`gradle.properties`의 `-Xmx4g` · workers 4 그대로). 끝난 뒤 이 창의 gradle 데몬을 PID로 내림(java 0).
