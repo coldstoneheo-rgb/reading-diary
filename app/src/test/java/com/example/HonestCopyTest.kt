@@ -81,6 +81,12 @@ class HonestCopyTest {
       // 기본 템플릿의 구형 아이콘(크기로 식별: 초기 커밋의 xxxhdpi 바이트 수)이 아니다.
       assertFalse(File("src/main/res/mipmap-xxxhdpi/$name.webp").length() in listOf(5743L, 11709L))
     }
+    // 2026-12-03 확정 그림(꺾쇠 안 «문장서랍»): 앞층·단색층이 밀도마다 있는 그림을 가리킨다.
+    assertTrue(File(drawables, "ic_launcher_foreground.xml").readText().contains("@drawable/ic_launcher_art"))
+    assertTrue(File(drawables, "ic_launcher_monochrome.xml").readText().contains("@drawable/ic_launcher_mono_art"))
+    for (d in listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")) for (art in listOf("ic_launcher_art", "ic_launcher_mono_art")) {
+      assertTrue("$d/$art", File("src/main/res/drawable-$d/$art.webp").length() > 0)
+    }
   }
 
   /** ADR-003 실행 7: 도서 검색 안내가 존재하지 않는 키 입력 화면으로 보내면 안 된다(오너 결정: 키 입력 UI 없음, ADR-005 §4). */

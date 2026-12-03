@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 앞층이 108dp 판을 다 덮는다. 그림을 불러오기 전 한순간을 위한 책장 가장자리 색. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#3E5C4E" />
+    <solid android:color="#4A3426" />
 </shape>
