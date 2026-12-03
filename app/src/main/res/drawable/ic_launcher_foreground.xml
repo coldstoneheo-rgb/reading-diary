@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 꺾쇠 안 «문장서랍» 그림(2026-12-03 확정 판, 생성 도구 표식 지움). 그림은 108dp 판의 74%로 줄여 꺾쇠 끝이 안전 원(지름 66dp) 안에 든다.
+<!-- 꺾쇠 안 «문장서랍» 그림(2026-12-03 확정 판). 그림은 108dp 판의 74%로 줄였다 — 꺾쇠 끝이 안전 원(반지름 33dp)에 닿고, 마스크가 자르는 원(반지름 36dp)보다 3dp 안이다.
      가장자리 바깥 띠는 그림을 거울로 이은 것 — 런처 움직임 때만 보인다. 원본·만든 방법: docs/handoffs/TASK-2026-1203-rd-icon-apply-production-prep-REPORT.md -->
 <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
     android:src="@drawable/ic_launcher_art"

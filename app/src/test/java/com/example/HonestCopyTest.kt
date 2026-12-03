@@ -82,8 +82,10 @@ class HonestCopyTest {
       assertFalse(File("src/main/res/mipmap-xxxhdpi/$name.webp").length() in listOf(5743L, 11709L))
     }
     // 2026-12-03 확정 그림(꺾쇠 안 «문장서랍»): 앞층·단색층이 밀도마다 있는 그림을 가리킨다.
-    assertTrue(File(drawables, "ic_launcher_foreground.xml").readText().contains("@drawable/ic_launcher_art"))
-    assertTrue(File(drawables, "ic_launcher_monochrome.xml").readText().contains("@drawable/ic_launcher_mono_art"))
+    for ((layer, art) in listOf("foreground" to "ic_launcher_art", "monochrome" to "ic_launcher_mono_art")) {
+      val xml = File(drawables, "ic_launcher_$layer.xml").readText()
+      assertTrue(layer, xml.contains("<bitmap") && xml.contains("@drawable/$art"))
+    }
     for (d in listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")) for (art in listOf("ic_launcher_art", "ic_launcher_mono_art")) {
       assertTrue("$d/$art", File("src/main/res/drawable-$d/$art.webp").length() > 0)
     }

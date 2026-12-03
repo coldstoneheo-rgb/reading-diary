@@ -29,9 +29,9 @@
 | 앞층 | `drawable/ic_launcher_foreground.xml` → `drawable-{m,h,xh,xxh,xxxh}dpi/ic_launcher_art.webp`(108 · 162 · 216 · 324 · 432px) | 어두운 테두리를 떼어 낸 그림(944px)을 108dp 판의 **74%**로 줄여 가운데. 바깥 띠는 그림을 거울로 이음(런처 움직임 때만 보임) |
 | 뒤층 | `drawable/ic_launcher_background.xml` | 단색 `#4A3426`(앞층이 다 덮는다) |
 | 단색 | `drawable/ic_launcher_monochrome.xml` → `drawable-*/ic_launcher_mono_art.webp` | 꺾쇠 + 밑줄(주황 화소) + «문장서랍»(어두운 화소)을 같은 자리 · 같은 74%로 뽑은 흰색 알파 그림(빨간 책갈피 끈은 뺌) |
-| 옛 방식 | `mipmap-*/ic_launcher.webp` · `ic_launcher_round.webp` | 48dp 판(2dp 여백) 둥근 네모 · 원(API 24 ~ 25 기기용) |
+| 옛 방식 | `mipmap-*/ic_launcher.webp` · `ic_launcher_round.webp` | 48dp 판 둥근 네모(2dp 여백) · 원(1dp 여백 = 108dp 그림의 69dp 원 — 꺾쇠 끝이 테두리에 닿지 않음, critic 지적으로 66dp에서 넓힘)(API 24 ~ 25 기기용) |
 
-- 비율 0.74의 근거: 꺾쇠 주황 화소의 중심에서 가장 먼 거리 389px(1024 기준) → 108dp 판에서 32.7dp ≤ 안전 원 반지름 33dp. 그림 한 변 80dp > 보이는 영역 72dp라 어느 마스크에서도 그림 가장자리가 보이지 않는다.
+- 비율 0.74의 근거: 꺾쇠 주황 화소의 중심에서 가장 먼 거리 389px(테두리를 뗀 944px 그림 기준) → 108dp 판에서 389 × 79.92 / 944 ≈ 32.9dp — 안전 원 반지름 33dp에 사실상 닿고(여유 ≈ 0.1dp · 단색은 흐림 1px만큼 가장자리가 더 번짐), 마스크가 실제로 자르는 원 반지름 36dp보다는 3dp 안이다(critic 지적으로 고침 · 처음 적은 32.7dp는 1024 기준으로 잘못 셈). 그림 한 변 80dp > 보이는 영역 72dp라 어느 마스크에서도 그림 가장자리가 보이지 않는다.
 - 마스크 4종(원 · 스쿼클 · 둥근 네모 · 물방울) × (컬러 · 단색) 잘림 0 — `02-masks-scale74.png` · 안전 원 겹침 `02-safezone-scale74.png`.
 - **48px:** 꺾쇠 네 모서리와 주황 밑줄은 또렷하고, «문장서랍» 네 글자는 덩어리로만 보이며 획은 뭉개진다(`02-at48px-scale74-zoom400.png`). 실제 폰은 48dp = 144px 이상이라 이보다 낫다.
 - 시험: `HonestCopyTest.launcherIcon_isNotTheDefaultTemplate`에 3줄 — 앞층 · 단색층이 새 그림을 가리키고, 그림이 다섯 밀도 모두에 있다.
@@ -121,3 +121,7 @@
 
 - 세션 medium(레포 설정 그대로). critic 정의 `effort: high`. 올린 곳 0.
 - 설정 대조(읽기만): `.claude/settings.json` `modelSettings.claude-opus-5-5.effortLevel = medium` · `.claude/agents/critic.md` `effort: high` · 수집 · 정찰 정의 없음 → REF-2026-1015 §4의 1 · 2와 맞음.
+
+## critic(PR #132 · head 626b3dd 기준)
+
+8/10 PASS — 조건: 같은 head에서 단위 시험 · 리소스 컴파일 통과가 기록될 것. 중요 1(빌드 · 기기 실행 아직 0 → 완료 조건 3 · 6). 경미 5 중 고친 것: 안전 원 수치(32.7 → 32.9dp, §2) · 옛 방식 원 아이콘 자르는 원 66 → 69dp · 시험에 `<bitmap` 뿌리 확인 · 앞층 XML 주석 문구. 그대로 둔 것: 한 PR에 REPORT §7 · §8(이 레포의 «발주 1건 = REPORT 1장» 관례) · 그림 재현 스크립트는 레포 밖(`D:\사진\reading-diary\icon-apply-20261203\scripts\` — 원본 그림도 레포 밖이라 같이 둔다).
