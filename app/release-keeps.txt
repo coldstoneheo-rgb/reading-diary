@@ -18,6 +18,8 @@ com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity:
 com.google.android.datatransport.runtime.backends.TransportBackendDiscovery: TransportBackendDiscovery()
 com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver: AlarmManagerSchedulerBroadcastReceiver()
 com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService: JobInfoSchedulerService()
+# Play 앱 내 업데이트(#128 · play app-update → core-common)가 매니페스트에 싣는 액티비티(2026-12-03 main 합친 뒤 더함).
+com.google.android.play.core.common.PlayCoreDialogWrapperActivity: PlayCoreDialogWrapperActivity()
 
 # androidx.startup(InitializationProvider가 meta-data 이름으로 Initializer를 만든다)
 androidx.startup.InitializationProvider: InitializationProvider()

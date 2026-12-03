@@ -9,7 +9,7 @@
 - [x] 3. 깨진 곳 수정 — 해당 없음(깨진 곳 0)
 - [x] 4. 재발 방지 검사 — 양성 exit 0 · 음성 대조 exit 1(3/3 잡음)
 - [x] 5. 깨진 곳 0 근거 · 확인하지 못한 것(§5)
-- [x] 6. 단위 시험 전체 642/0/1 · draft PR #127 · critic 8/10 PASS(§6)
+- [x] 6. 단위 시험 전체 642/0/1(12-01) · main 합친 뒤 667/0/1(12-03 · §8) · draft PR #127 · critic 8/10 PASS(§6)
 - [x] 7. 새 빌드 의견(§7)
 
 ## 1. 정적 점검표
@@ -89,7 +89,7 @@ EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리
 
 ## 4. 재발 방지 검사(릴리스 유지 검사)
 
-- 목록 `app/release-keeps.txt` 22줄(§1 표 전부 · `CoreComponentFactory`는 critic 지적으로 더함). 꼴 `클래스: 단순이름(인자)`, 클래스 참조로 만드는 ViewModel 1줄만 `| rename-ok`.
+- 목록 `app/release-keeps.txt` 22줄(12-03 main 합친 뒤 23줄 — §8)(§1 표 전부 · `CoreComponentFactory`는 critic 지적으로 더함). 꼴 `클래스: 단순이름(인자)`, 클래스 참조로 만드는 ViewModel 1줄만 `| rename-ok`.
 - 배선 `app/build.gradle.kts`: 이름이 `minify…WithR8`인 모든 태스크(release · r8Debug · releaseR8Check)의 doLast에서
   ① `outputs/mapping/<변형>/mapping.txt` 클래스 줄로 이름이 그대로인지(rename-ok 제외) ② `intermediates/dex/<변형>/<태스크>/classes*.dex`를 SDK `dexdump`로 읽어 그 생성자 시그니처가 있는지 본다. 하나라도 어긋나면 `GradleException`으로 빌드가 멈춘다 → 사용자가 돌리는 `bundleRelease`도 같은 태스크를 지나므로 서명 번들 전에 멈춘다.
 - 1차안(seeds.txt 기준)은 critic 6/10 NEEDS_REVISION — seeds에 있는데 dex에 생성자가 없는 실측 반례 · 이름 바뀜을 못 잡음 · CoreComponentFactory 빠짐 → 2차안(위)으로 바꿨다. 1차안 양성 실행: `릴리스 유지 검사(r8Debug): 21줄 모두 seeds.txt에 있음`(16:0x).
@@ -113,11 +113,11 @@ EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리
 - 글로 공유 · 변경 이력 · 예시 2권 넣기 · 날짜 · 시각 고치기 · 책장 이동 — 이번에는 안 눌렀다(11-28 r8Debug 점검에서 공유 ✔).
 - 콘솔에서 테스터 게시 버전 · Alpha 3 검토 결과는 읽지 않았다(LC 쪽에서 보이는 값 기준).
 
-- 이 검사는 r8Debug 변형에서만 실제로 돌았다. release · releaseR8Check는 같은 코드 경로(경로를 변형 이름으로 계산)지만 실측 0 → **사용자 손:** 다음 서명 번들(`scripts/sign-release.sh`) 로그에 `릴리스 유지 검사(release): 22줄 …` 한 줄이 찍히는지 본다.
+- 이 검사는 r8Debug 변형에서만 실제로 돌았다. release · releaseR8Check는 같은 코드 경로(경로를 변형 이름으로 계산)지만 실측 0 → **사용자 손:** 다음 서명 번들(`scripts/sign-release.sh`) 로그에 `릴리스 유지 검사(release): 23줄 …` 한 줄이 찍히는지 본다.
 
 ## 6. 시험 · 정리 · PR
 
-- 단위 시험 전체 642 · 실패 0 · 건너뜀 1(§4) · draft PR #127(가지 `fix/release-keeps-check`).
+- 단위 시험 전체 642 · 실패 0 · 건너뜀 1(§4 · 12-01) — main 합친 뒤 정본은 667 · 0 · 1(§8) · draft PR #127(가지 `fix/release-keeps-check`).
 - critic: 1차 6/10 NEEDS_REVISION → 2차 **8/10 PASS**(심각 0 · 경미 4 → 경로 · 배열 인자 꼴 · 이 줄 · 절 번호를 고침).
 - effort: 역할별 서브에이전트 정의는 `.claude/agents/critic.md` 하나 · `effort: high` = REF §4(critic · 검수 high)와 같다. 이 창 세션은 기본 medium 그대로(올린 곳 0).
 
@@ -136,7 +136,7 @@ EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리
 ## 다음 창 인계(16:5x · 이 절이 정본)
 
 - **#127은 머지 대기(draft).** 사용자 복귀 뒤 LC가 PASS를 다시 전달하면 머지 · 가지 정리(원격은 `gh api -X DELETE …` 단독 한 줄).
-- **다음 서명 번들 때 볼 로그 한 줄:** `릴리스 유지 검사(release): 22줄 모두 이름 · 생성자가 dex에 있음(dex N개)`. 없으면 검사가 release에서 안 돈 것 · `릴리스 유지 검사 실패(release)`면 서명 전에 멈춘 것(메시지대로 유지 규칙을 좁게 더한다).
+- **다음 서명 번들 때 볼 로그 한 줄:** `릴리스 유지 검사(release): 23줄 모두 이름 · 생성자가 dex에 있음(dex N개)`. 없으면 검사가 release에서 안 돈 것 · `릴리스 유지 검사 실패(release)`면 서명 전에 멈춘 것(메시지대로 유지 규칙을 좁게 더한다).
 - 의존성(ML Kit · Play 서비스 · androidx)을 올리거나 이름으로 만드는 클래스를 더하면 `app/release-keeps.txt`에 줄을 더한다.
 - 확인하지 못한 것: §5(Play 분할 AAB 설치본 · API 28 미만 · Gemini 실제 호출 · 콘솔 게시 버전).
 - 에뮬레이터: r8Debug(`.r8check`)에 지어낸 책 1권 · 기록 1건이 남아 있다. Download에 이 창이 만든 백업 zip 2개(12-01 · 지어낸 데이터)가 있다.
@@ -157,6 +157,9 @@ EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리
     ```
   - 원복: `git checkout -- app/proguard-rules.pro` → 변경 0 · 커밋 0.
   - (21:07 첫 회차는 같은 조작이었으나 `FAILED` 줄 직후 Claude Code가 «시스템 메모리 부족»으로 명령을 끊어 오류 글자를 못 잡았다 → 증거로 쓰지 않음.)
-- [x] ② **#92 종류를 잡는다는 근거 1줄:** #92(출시 빌드에서만 글자 인식이 깨짐)는 R8이 ML Kit 등록기 생성자를 지워 생긴 것이고, 그 수정 줄을 지우면 이 검사가 바로 그 세 등록기 이름으로 `minify…WithR8`을 멈춘다 — 사용자의 `bundleRelease`도 같은 태스크를 지나므로 서명 번들 전에 멈춘다.
+- [x] ② **#92 종류를 잡는다는 근거 1줄(`release-keeps.txt`에 오른 클래스에 한해):** #92(출시 빌드에서만 글자 인식이 깨짐)는 R8이 ML Kit 등록기 생성자를 지워 생긴 것이고, 그 수정 줄을 지우면 이 검사가 바로 그 세 등록기 이름으로 `minify…WithR8`을 멈춘다 — 사용자의 `bundleRelease`도 같은 태스크를 지나므로 서명 번들 전에 멈춘다.
 - [x] ③ 원복 뒤 양성 + 전체 시험: `gradle :app:minifyR8DebugWithR8 :app:testDebugUnitTest --max-workers=2 -Dorg.gradle.jvmargs=-Xmx2g`(head 17cb9b4 · 21:23 ~ 21:34) → `BUILD SUCCESSFUL in 11m 49s` · 단위 시험 667 · 실패 0 · 오류 0 · 건너뜀 1. critic · `[GATE?]`는 아래 줄.
+- 한계(critic 재채점 지적): 검사는 목록에 오른 클래스만 본다. 목록 밖에서 새로 이름으로 만들어지는 클래스(의존성을 올려 생긴 등록기 · 매니페스트 컴포넌트)는 사람이 목록에 더해야 잡힌다.
+- critic 재채점(a7a7796) 6/10 NEEDS_REVISION — 중요 1: main 합침으로 들어온 #128(Play 앱 내 업데이트)의 매니페스트 액티비티 `com.google.android.play.core.common.PlayCoreDialogWrapperActivity`가 목록에 없었다 → `release-keeps.txt`에 1줄 더함(23줄). 더하기 전 21:23 회차 결과물에서 이미 살아 있음을 확인: 병합 매니페스트(r8Debug) 166줄에 있음 · mapping.txt에 이름 그대로 · dexdump `<init>` `()V`(PUBLIC CONSTRUCTOR). 경미 3건(②의 한정어 · 642/667 정본 표시 · 이 한계 줄)도 반영.
+- 관찰 1(LC 요청 · 고치지 않음): 21:07 회차는 `gradle.properties` 그대로(-Xmx4g · workers 4) R8 단계에서 «시스템 메모리 부족»으로 끊겼고, 명령 앞에서만 -Xmx2g · workers 2로 낮춘 두 회차는 끝까지 갔다(HO-1129 §7에도 «기본 4g는 강제 종료» 기록). 당시 다른 창 사용량은 재지 않아 4g가 유일한 원인이라고는 못 한다. 워커 의견: 16GB PC에 창이 여럿 뜰 때는 파일을 낮추기보다 명령 앞 `--max-workers=2 -Dorg.gradle.jvmargs=-Xmx2g`가 맞다(혼자 돌 때는 지금 값이 빠르다) — CLAUDE.md «핵심 명령어»에 적을지는 사용자 결정.
 - 실행 옵션은 명령 앞에만 줬다(`gradle.properties`의 `-Xmx4g` · workers 4 그대로). 끝난 뒤 이 창의 gradle 데몬을 PID로 내림(java 0).
