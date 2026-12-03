@@ -9,7 +9,7 @@
 - [x] 3. 깨진 곳 수정 — 해당 없음(깨진 곳 0)
 - [x] 4. 재발 방지 검사 — 양성 exit 0 · 음성 대조 exit 1(3/3 잡음)
 - [x] 5. 깨진 곳 0 근거 · 확인하지 못한 것(§5)
-- [x] 6. 단위 시험 전체 642/0/1(12-01) · main 합친 뒤 667/0/1(12-03 · §8) · draft PR #127 · critic 8/10 PASS(§6)
+- [x] 6. 단위 시험 전체 642/0/1(12-01) · main 합친 뒤 667/0/1(12-03 · §8) · draft PR #127 · critic 8/10 PASS(§6) → 12-03 재채점 6/10 NEEDS_REVISION → 3차 7/10 PASS(4ab954d · §8)
 - [x] 7. 새 빌드 의견(§7)
 
 ## 1. 정적 점검표
@@ -160,6 +160,7 @@ EncryptedSharedPreferences(Tink 프로토버퍼 리플렉션)는 라이브러리
 - [x] ② **#92 종류를 잡는다는 근거 1줄(`release-keeps.txt`에 오른 클래스에 한해):** #92(출시 빌드에서만 글자 인식이 깨짐)는 R8이 ML Kit 등록기 생성자를 지워 생긴 것이고, 그 수정 줄을 지우면 이 검사가 바로 그 세 등록기 이름으로 `minify…WithR8`을 멈춘다 — 사용자의 `bundleRelease`도 같은 태스크를 지나므로 서명 번들 전에 멈춘다.
 - [x] ③ 원복 뒤 양성 + 전체 시험: `gradle :app:minifyR8DebugWithR8 :app:testDebugUnitTest --max-workers=2 -Dorg.gradle.jvmargs=-Xmx2g`(head 17cb9b4 · 21:23 ~ 21:34) → `BUILD SUCCESSFUL in 11m 49s` · 단위 시험 667 · 실패 0 · 오류 0 · 건너뜀 1. critic · `[GATE?]`는 아래 줄.
 - 한계(critic 재채점 지적): 검사는 목록에 오른 클래스만 본다. 목록 밖에서 새로 이름으로 만들어지는 클래스(의존성을 올려 생긴 등록기 · 매니페스트 컴포넌트)는 사람이 목록에 더해야 잡힌다.
-- critic 재채점(a7a7796) 6/10 NEEDS_REVISION — 중요 1: main 합침으로 들어온 #128(Play 앱 내 업데이트)의 매니페스트 액티비티 `com.google.android.play.core.common.PlayCoreDialogWrapperActivity`가 목록에 없었다 → `release-keeps.txt`에 1줄 더함(23줄). 더하기 전 21:23 회차 결과물에서 이미 살아 있음을 확인: 병합 매니페스트(r8Debug) 166줄에 있음 · mapping.txt에 이름 그대로 · dexdump `<init>` `()V`(PUBLIC CONSTRUCTOR). 경미 3건(②의 한정어 · 642/667 정본 표시 · 이 한계 줄)도 반영.
+- critic 재채점(a7a7796) 6/10 NEEDS_REVISION — 중요 1: main 합침으로 들어온 #128(Play 앱 내 업데이트)의 매니페스트 액티비티 `com.google.android.play.core.common.PlayCoreDialogWrapperActivity`가 목록에 없었다 → `release-keeps.txt`에 1줄 더함(23줄). 더하기 전 21:23 회차 결과물에서 이미 살아 있음을 확인: 병합 매니페스트(r8Debug) 166줄에 있음 · mapping.txt에 이름 그대로 · dexdump `<init>` `()V`(PUBLIC CONSTRUCTOR). 경미 3건(②의 한정어 · 642/667 정본 표시 · 이 한계 줄)도 반영. **23줄로 검사를 돌린 빌드는 아직 0회** — ③의 양성 실행은 22줄 시점(17cb9b4)이다. 12-04 아침 `:app:minifyR8DebugWithR8 :app:testDebugUnitTest` 예정(결과를 이 줄 아래에 더한다). 실패하면 3차 PASS는 무효로 보고 다시 채점한다.
+- critic 3차(4ab954d) 7/10 PASS — 병합 매니페스트 전체를 다시 대조해 이름으로 만들어지는 것 중 목록 밖 0. 경미 3건(23줄 실측 0 명시 · AGENT_STATUS 옛 값 · 체크리스트 6 요약)을 이 커밋에서 고침.
 - 관찰 1(LC 요청 · 고치지 않음): 21:07 회차는 `gradle.properties` 그대로(-Xmx4g · workers 4) R8 단계에서 «시스템 메모리 부족»으로 끊겼고, 명령 앞에서만 -Xmx2g · workers 2로 낮춘 두 회차는 끝까지 갔다(HO-1129 §7에도 «기본 4g는 강제 종료» 기록). 당시 다른 창 사용량은 재지 않아 4g가 유일한 원인이라고는 못 한다. 워커 의견: 16GB PC에 창이 여럿 뜰 때는 파일을 낮추기보다 명령 앞 `--max-workers=2 -Dorg.gradle.jvmargs=-Xmx2g`가 맞다(혼자 돌 때는 지금 값이 빠르다) — CLAUDE.md «핵심 명령어»에 적을지는 사용자 결정.
 - 실행 옵션은 명령 앞에만 줬다(`gradle.properties`의 `-Xmx4g` · workers 4 그대로). 끝난 뒤 이 창의 gradle 데몬을 PID로 내림(java 0).
