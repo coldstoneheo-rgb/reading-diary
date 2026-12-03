@@ -1,20 +1,19 @@
 {
-  "as_of": "2026-11-29T20:30:00+09:00",
-  "phase": "4번째 빌드 — 3번째 빌드 비공개 테스트 검토 중 · 둘레 규칙 원인 문서(HO-2026-1129 top-edge)",
-  "current_task": "«위 변을 못 봄» 원인 1쪽 docs/quality/ENCLOSURE-TOP-EDGE-2026-11.md(코드 0 · 기본값 변경 0 · PR #125) — 이 한 쪽에서: 사진은 (e) 둘레가 어절 상자 안을 지남 3/6 · 스캔은 (a) 문턱 4/6이 한 단계를 밈 · 손잡이 하나로 켜짐 0. 3번째 빌드 3 (1.2) Alpha 검토 전송 · #123 머지 bdeee88",
+  "as_of": "2026-12-03T21:40:00+09:00",
+  "phase": "새해 Play 공개 준비 — 새 아이콘(#132 draft) · 프로덕션 신청 준비표 · 릴리스 유지 검사(#127 draft)",
+  "current_task": "TASK-2026-1203 rd-icon-apply-production-prep(LC life-coordinator-78) — 체크리스트 = docs/handoffs/TASK-2026-1203-rd-icon-apply-production-prep-REPORT.md. 12-03 밤: #132 testDebugUnitTest 665/0/1 · verifyRoborazziDebug 통과(head 640a8a1) · #127 진짜 규칙을 지운 음성 대조가 등록기 3개로 멈춤 · 원복 뒤 667/0/1 · critic 지적으로 release-keeps 23줄(4ab954d)",
   "waiting_on": [
-    "Google: 3 (1.2) 비공개 테스트 검토",
-    "LC: 원인 문서 PR 게이트",
-    "사용자: 폰 5줄(#123 화면) · 네모 원본 1장 · 둘레 표시 쪽 2장 이상"
+    "LC: 12-04 08시 뒤 [GO] (#127 23줄 검사 → 메인 체크아웃 detach 빌드 → 에뮬레이터 캡처)",
+    "사용자: 신청서 «사용자에게 물을 것» 칸 · 예비 테스터 2~3명 더하기",
+    "Google: 비공개 테스트 14일(콘솔 12-03 «7일» → 어림 12-10)"
   ],
   "next_actions": [
-    "둘레 후보 1(상자를 가로지르는 세로 기둥 = 옆 변) 측정 PR(#116 가지 · 기본값 그대로 변형 행)",
-    "(f) 정렬 — 둘레 안 엔진 상자 유무 세기",
-    "디버그 덤프에 ML Kit 글자(symbol) 상자 열 — 기기 확인 1줄",
-    "#123 후속 경미(HO-2026-1129 precise-keep 인계 4)"
+    "아침에 이을 것 1: [HEAVY?] → #127 `minifyR8DebugWithR8 testDebugUnitTest --tests com.example.R8RulesPolicyTest`(명령 앞 -Xmx2g · workers 2) 로그 «23줄 모두 …» → critic → [GATE?]",
+    "아침에 이을 것 2: #132 메인 체크아웃을 640a8a1(또는 그 뒤 head)로 detach → assembleDebug(키 제자리 · 복사 0) → git checkout main(로컬 main 당기지 않음) → 에뮬레이터 캡처 4종(홈 · 최근 앱 · 앱 정보 · 테마 아이콘) → D:\\사진\reading-diary\\icon-apply-20261203\\ → [GATE?]",
+    "아침에 이을 것 3: 콘솔 비공개 테스트 «8일» 재확인(읽기만) → 준비표 ㉠ 재확인 칸"
   ],
   "metrics": {
-    "unit_tests_after_round": "#123 head 4d92701 testDebugUnitTest 637/0/1 · verifyRoborazziDebug exit 0",
+    "unit_tests_after_round": "#132 head 640a8a1 testDebugUnitTest 665/0/1 · verifyRoborazziDebug 통과 · #127 head 17cb9b4 minifyR8DebugWithR8+testDebugUnitTest 667/0/1",
     "unit_test_classes": 67,
     "screenshot_baselines": 19,
     "room_schema_version": 3,
