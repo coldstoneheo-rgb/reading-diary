@@ -442,7 +442,7 @@ signals:
   synergy: "공식 문서에서 모델 상태 · 값 · 생각 설정 철자를 확인하는 절차는 다른 앱의 Gemini 호출에도 같다"
   monetization: "자기 키 사용자의 정밀 분석 값 — 생각 토큰은 출력 값으로 청구. 1-1부터 3.6-flash 값 두 배"
   learning: "생각 설정은 API마다 철자가 다르다(Interactions = generation_config.thinking_level 소문자 · generateContent = generationConfig.thinkingConfig.thinkingLevel 대문자 enum) — 가이드 예만 보고 넣지 않는다"
-  idea: "MINIMAL vs MEDIUM 10장 측정(실행 0 · 사용자 승인 뒤)"
+  idea: "MINIMAL vs MEDIUM 측정 — 출시 뒤 개선 후보(실행 0)"
 ---
 
-**의미.** 내려간 모델 이름의 자동 연결에서 벗어나고, 생각 수준을 정해 값을 줄이는 한 줄을 넣었다 — 품질 측정 전에는 서명 빌드에 싣지 않는다. #127 · #132는 머지됐다.
+**의미.** 내려간 모델 이름의 자동 연결에서 벗어나고, 생각 수준을 오늘 동작(medium)으로 글자로 못박았다 — 값을 줄이는 MINIMAL은 측정 뒤 한 줄. 서명 전 실제 호출 1회가 막는 항목. #127 · #132는 머지됐다.

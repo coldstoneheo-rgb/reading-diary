@@ -1,10 +1,10 @@
 {
   "as_of": "2026-12-04T20:50:00+09:00",
   "phase": "새해 Play 공개 준비 — #127 · #132 머지 끝 · 정밀 분석 모델 이름(#133 draft) · 교보 글꼴(가지 진행)",
-  "current_task": "유료 정책 문항 8 — #133 gemini-3.6-flash 직접 + thinkingLevel MINIMAL (REPORT docs/handoffs/TASK-2026-1204-rd-gemini-model-name-REPORT.md) · critic 8/10 PASS",
+  "current_task": "유료 정책 문항 8 — #133 gemini-3.6-flash 직접 + thinkingLevel MEDIUM 명시(오늘 동작 그대로 · MINIMAL은 측정 뒤 한 줄) (REPORT docs/handoffs/TASK-2026-1204-rd-gemini-model-name-REPORT.md) · critic 8/10 PASS",
   "waiting_on": [
     "LC: #133 [GATE?] 판정",
-    "사용자: MINIMAL 측정(10장 × medium/minimal · 본인 키 · 어림 약 330원) 승인 — **출시 전 막는 항목**: 측정 + 실제 호출 1회(gemini-3.6-flash + MINIMAL 수락 확인) 전에는 이 판을 서명 빌드에 싣지 않는다. 못 미치면 THINKING_LEVEL만 MEDIUM으로",
+    "사용자: **서명 전 막는 항목** — 실제 호출 1회(사용자 폰 · 출시와 같은 설정의 빌드 · 정밀 분석 1장 → 결과가 나오는지 · 어림 약 14원). MINIMAL 측정은 출시 뒤 개선 후보(REPORT §4)",
     "Google: 비공개 테스트 14일(콘솔 12-04 «8일» → 어림 12-10)"
   ],
   "next_actions": [

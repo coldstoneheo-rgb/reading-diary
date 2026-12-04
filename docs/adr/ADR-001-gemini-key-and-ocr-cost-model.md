@@ -79,7 +79,7 @@
   OCR 화면의 "정밀 분석" 버튼은 키+동의가 있을 때만 보이고, 실행마다 확인 다이얼로그를 거치며, 결과는 확인 후에만 편집창에 반영된다.
 - **키 회전 권고:** 과거 실제 키가 든 `.env`로 빌드한 APK가 기기나 AI Studio에 남아 있을 수 있다. 코드에서 키를 빼도 그 키는
   안전해지지 않으므로, 그런 키가 있었다면 Google AI Studio에서 폐기·재발급한다.
-- **모델 고르기 2026-12-04(현재 값):** `gemini-3.6-flash`(Google 목록 Stable · 종료 예정 없음) + `generationConfig.thinkingConfig.thinkingLevel = "MINIMAL"`. 근거 · 표 · 측정 계획: [TASK-2026-1204 REPORT](../handoffs/TASK-2026-1204-rd-gemini-model-name-REPORT.md). 아래 줄은 그 전 기록이다 — 그 이름은 2026-05-19 내려갔고 Google이 요청을 `gemini-3.6-flash`로 자동으로 넘기고 있었다.
+- **모델 고르기 2026-12-04(현재 값):** `gemini-3.6-flash`(Google 목록 Stable · 종료 예정 없음) + `generationConfig.thinkingConfig.thinkingLevel = "MEDIUM"`(모델 기본값을 글자로 — 오늘 동작 그대로. MINIMAL은 품질 측정 뒤 한 줄). 근거 · 표 · 측정 계획: [TASK-2026-1204 REPORT](../handoffs/TASK-2026-1204-rd-gemini-model-name-REPORT.md). 아래 줄은 그 전 기록이다 — 그 이름은 2026-05-19 내려갔고 Google이 요청을 `gemini-3.6-flash`로 자동으로 넘기고 있었다.
 - (지난 기록) 모델 ID `gemini-3.5-flash`는 2026-09 기준 Gemini API의 GA(안정) 모델로 확인됨 — 출처: https://ai.google.dev/gemini-api/docs/models ,
   https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.5 . D 시나리오 성립.
 - 2단계 A는 [ADR-002](ADR-002-on-device-ocr-rollout.md)로 실행했다. 가짜 예시 문장 폴백은 제거됐다.

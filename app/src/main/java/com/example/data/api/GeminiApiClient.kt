@@ -40,8 +40,9 @@ object GeminiApiClient {
     // 옛 이름은 2026-05-19 내려가 Google이 요청을 다른 모델로 자동으로 넘기고 있었다 — 그 연결에 기대지 않는다.
     internal const val MODEL = "gemini-3.6-flash"
     // 답하기 전에 따져 보는 양(생각 토큰은 출력 값으로 청구). generateContent의 generationConfig.thinkingConfig.thinkingLevel
-    // 가장 적은 값 MINIMAL(«Little to no thinking.»). 끄는 값은 문서에 없다.
-    internal const val THINKING_LEVEL = "MINIMAL"
+    // MEDIUM = 이 모델의 기본값(«On (medium)»)을 글자로 못박음 — 오늘 사용자 폰에서 도는 동작 그대로, 모델 기본값이 바뀌어도 따라가지 않는다.
+    // 값을 줄이려면 이 한 줄을 "MINIMAL"(가장 적은 값 «Little to no thinking.» · 끄는 값은 문서에 없음)로 — 품질 측정 뒤에만(REPORT §4).
+    internal const val THINKING_LEVEL = "MEDIUM"
     private const val ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
 
     /** 요청 본문. 순수 함수 — 모델 · 생각 설정이 실리는지 JVM 시험으로 고정(GeminiRequestTest). */

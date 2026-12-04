@@ -9,7 +9,7 @@ import java.io.File
 /**
  * 정밀 분석(Gemini) 요청 고정(유료 정책 문항 8 · 2026-12-04).
  * 모델 이름은 Google 목록의 Stable 이름을 직접 적고(내려간 이름의 자동 연결에 기대지 않음),
- * 답하기 전에 따져 보는 양은 가장 적은 값으로 보낸다. 실제 호출 0 — 요청 본문만 본다.
+ * 답하기 전에 따져 보는 양은 오늘 동작(기본 medium)을 글자로 못박는다. 실제 호출 0 — 요청 본문만 본다.
  */
 class GeminiRequestTest {
 
@@ -19,10 +19,11 @@ class GeminiRequestTest {
   }
 
   @Test
-  fun requestCarriesMinimalThinking() {
+  fun requestPinsTodaysThinkingLevel() {
     val json = GeminiApiClient.requestJson("지어낸 지시", "AAAA")
     val level = json.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel")
-    assertEquals("MINIMAL", level)
+    // 오늘 동작(모델 기본 medium)을 글자로. MINIMAL로 바꾸는 것은 측정 뒤 상수 한 줄 + 이 단언 한 줄
+    assertEquals("MEDIUM", level)
   }
 
   @Test
