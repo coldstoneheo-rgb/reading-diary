@@ -10,7 +10,7 @@
 - [x] 1. 근거 — 공식 문서 글자 그대로(§1)
 - [x] 2. 고를 이름 표 + 권고 → LC [INFO](20:4x) → LC 판정: 3.6-flash 수용 · minimal은 출시 전 측정이 조건
 - [x] 3. 바꾸는 곳 — `git grep` 수 · 한 상수(§2)
-- [~] 4. 시험 — `GeminiRequestTest` 4건 씀 · GitHub 검사로 실행 · 변이는 §3
+- [x] 4. 시험 — `GeminiRequestTest` 4건 · GitHub 검사 초록(54fc607) · 변이 빨강 확인(§3)
 - [x] 5. 실제 호출 0 · 측정 계획 1쪽(§4, 실행 0)
 - [ ] 6. draft PR · checks · critic · WORKLOG · AGENT_STATUS → [GATE?]
 
@@ -47,6 +47,7 @@
 
 - `GeminiRequestTest`(JVM · 호출 0): 모델 = `gemini-3.6-flash` · 본문 `generationConfig.thinkingConfig.thinkingLevel = "MINIMAL"` · 지시 · 사진이 그대로 실림 · 앱 코드(`src/main` .kt/.xml)에 `gemini-숫자` 이름이 상수 1줄뿐.
 - 변이(되돌리면 빨강): 오늘 밤은 로컬 gradle 0이라 GitHub 검사로만 — 생각 줄을 뺀 커밋을 따로 올려 빨강을 보고 되돌린다(§3 결과 칸).
+- **변이 결과:** 커밋 2fef331(생각 줄 1줄 뺌) → GitHub unit-test **fail** · «GeminiRequestTest > requestCarriesMinimalThinking FAILED · org.json.JSONException at GeminiRequestTest.kt:24» · «671 tests completed, 1 failed, 1 skipped» — 다른 시험은 그대로. 802fb8e에서 되돌림.
 - 지운 시험 0 · `GeminiKeyPolicyTest`(키 없으면 호출 0) 그대로.
 
 ## 4. 측정 계획 (실행 0 · LC가 비용을 사용자에게 올린 뒤에만)
