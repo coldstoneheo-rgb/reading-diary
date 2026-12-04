@@ -2,7 +2,7 @@
 
 **최종 동작(LC 판정 고침 12-04 20:5x):** 모델 `gemini-3.6-flash` 직접 · `thinkingLevel = "MEDIUM"` 명시 = 오늘 사용자 폰에서 도는 동작(모델 기본 medium) 그대로. 까닭(워커 선택): 안 보내기보다 글자로 적으면 Google이 모델 기본값을 바꿔도 따라가지 않고, MINIMAL로 가는 길이 상수 한 줄 + 시험 단언 한 줄로 보인다. MINIMAL은 출시 뒤 개선 후보(§4). 서명 전 막는 항목은 실제 호출 1회 하나뿐(§4 끝).
 
-발주: LC `life-coordinator-d2` 12-04 20:3x 메시지(파일 없음) · 근거 `life-coordinator/handoffs/PLAN-2026-1202-rd-paid-ai-policy.md` §10 문항 8 · 사용자 답(12-03 22:57) «(가) 공개 전 작은 수정으로 처리».
+발주: LC 발주(레포 밖) 12-04 20:3x · 유료 정책 문항 8 · 사용자 답(12-03 22:57) «(가) 공개 전 작은 수정으로 처리».
 가지: `fix/gemini-model-name`(origin/main e0f2220에서 땀).
 
 **지금(바꾸기 전) 코드는 생각 수준을 보내지 않는다:** `GeminiApiClient.kt`(origin/main) 97줄 `put("contents", …)` 하나만 요청 본문에 싣고 `generationConfig`가 없다 → 실제 동작 = 모델 기본값. 지금 요청을 받는 `gemini-3.6-flash`의 기본값은 문서상 «On (medium)» → **지금 = 기본 medium.**
@@ -12,15 +12,15 @@
 - [x] 1. 근거 — 공식 문서 글자 그대로(§1)
 - [x] 2. 고를 이름 표 + 권고 → LC [INFO](20:4x) → LC 판정: 3.6-flash 수용 · 20:5x 고침: 12-10 서명 빌드는 오늘 생각 수준(MEDIUM) · MINIMAL은 측정 뒤
 - [x] 3. 바꾸는 곳 — `git grep` 수 · 한 상수(§2)
-- [x] 4. 시험 — `GeminiRequestTest` 4건 · GitHub 검사 초록(54fc607) · 변이 빨강 확인(§3)
-- [x] 5. 실제 호출 0 · 측정 계획 1쪽(§4, 실행 0)
-- [x] 6. draft PR #133 · checks 초록(81f4001 run 47327238512 · 변이 빨강 run 47326623663) · critic 8/10 PASS · WORKLOG · AGENT_STATUS → [GATE?]
+- [x] 4. 시험 — `GeminiRequestTest` 4건 · MEDIUM 기준 · 변이 빨강 2회(MINIMAL 판 run 47326623663 · MEDIUM 판 run 47329398899) · 최종 head 초록(§6)
+- [x] 5. 실제 호출 0 · 출시 뒤 개선 후보 MINIMAL 측정 계획(§4, 실행 0) · 서명 전 막는 항목 = 실제 호출 1회(§4 끝)
+- [x] 6. draft PR #133 · 최종 head checks 초록(§6) · critic 8/10 PASS · WORKLOG · AGENT_STATUS → [GATE?]
 
 ## 1. 근거 (2026-12-04 읽음 · `ai.google.dev/...`는 `aistudio.google.com/...`로 301)
 
 | 무엇 | 주소 | 글자 그대로 |
 |---|---|---|
-| ① 옛 이름 상태 | https://aistudio.google.com/docs/deprecations | 표: `gemini-3.5-flash` 내림 «May 19, 2026» · 종료 «N/A» · 대체 `gemini-3.6-flash` / «the endpoint is not shutting down and automatically routes API requests to `gemini-3.6-flash`» |
+| ① 옛 이름 상태 | https://aistudio.google.com/docs/deprecations | 표(열 = Model · Release date · Shutdown date · Recommended replacement): `gemini-3.5-flash` 출시일 «May 19, 2026» · 종료 «N/A» · 대체 `gemini-3.6-flash` — **내린 날은 표에 없다** / «is no longer available in Google AI Studio» · «the endpoint is not shutting down and automatically routes API requests to `gemini-3.6-flash`» |
 | ② 넘겨받는 모델 | 같은 곳 | `gemini-3.6-flash` |
 | 청구 단가(넘겨질 때) | 같은 곳 | 3.5-flash에 대해서는 **적혀 있지 않음**. 다른 모델 줄에는 «…at [Gemini 3.5 Flash-Lite rates]» 꼴로 대상 모델 값이 적혀 있다(선례일 뿐) |
 | ③ 고를 이름 · 상태 | https://aistudio.google.com/docs/models · /docs/deprecations | `gemini-3.6-flash` Stable · «No shutdown date announced» |
@@ -73,4 +73,6 @@
 
 ## 6. LC 판정 고침 반영 (20:5x)
 
-- MINIMAL → MEDIUM 명시(상수 1줄 · 시험 이름 · 단언 1줄 · ADR-001 1줄 · AGENT_STATUS 막는 항목 = 실제 호출 1회 · WORKLOG 2줄). 변이 다시: 생각 줄을 뺀 커밋 → 빨강 확인 → 되돌림(결과 아래).
+- MINIMAL → MEDIUM 명시(상수 1줄 · 시험 이름 · 단언 1줄 · ADR-001 1줄 · AGENT_STATUS 막는 항목 = 실제 호출 1회 · WORKLOG 2줄). 변이 다시: d86d2c7(생각 줄 뺌) → run 47329398899 **failure** «GeminiRequestTest > requestPinsTodaysThinkingLevel FAILED · 671 tests completed, 1 failed, 1 skipped» → 8dc58c2 되돌림.
+- LC 게이트(e8e0c59) 고침 3: ① 날짜 읽기 오류 — «May 19, 2026»은 출시일 칸, 내린 날 아님 → 코드 주석 · ADR-001 · 이 REPORT 고침 ② PR 제목 MEDIUM 기준 ③ 레포 밖 문서 경로 지움.
+- 관찰(서명 전 실제 호출 1회 때 같이 볼 것): 응답 파싱 `parts.getJSONObject(0).getString("text")`는 parts[0]에 text가 없거나 여러 parts로 나뉘는 꼴의 대비가 없다.

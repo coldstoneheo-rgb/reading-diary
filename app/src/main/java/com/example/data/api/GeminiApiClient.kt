@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit
 object GeminiApiClient {
     private const val TAG = "LocalOcrAnalyzer"
     // 모델 이름은 이 한 곳뿐이다. Google 목록의 Stable 모델을 직접 적는다(2026-12-04 확인 · docs/adr/ADR-001 «모델 고르기 2026-12-04»).
-    // 옛 이름은 2026-05-19 내려가 Google이 요청을 다른 모델로 자동으로 넘기고 있었다 — 그 연결에 기대지 않는다.
+    // 옛 이름은 Google AI Studio 목록에서 빠졌고(내린 날은 문서에 없음) Google이 요청을 다른 모델로 자동으로 넘기고 있었다 — 그 연결에 기대지 않는다.
     internal const val MODEL = "gemini-3.6-flash"
     // 답하기 전에 따져 보는 양(생각 토큰은 출력 값으로 청구). generateContent의 generationConfig.thinkingConfig.thinkingLevel
     // MEDIUM = 이 모델의 기본값(«On (medium)»)을 글자로 못박음 — 오늘 사용자 폰에서 도는 동작 그대로, 모델 기본값이 바뀌어도 따라가지 않는다.
