@@ -1,18 +1,19 @@
 {
-  "as_of": "2026-12-01T16:50:00+09:00",
-  "phase": "3번째 빌드 비공개 테스트 중 — 릴리스(R8) 빌드 점검(TASK-2026-1201 · 창 reading-diary-5a)",
-  "current_task": "#127 릴리스 유지 검사 draft — 12-03 진짜 규칙 음성 대조(등록기 3개로 멈춤) · critic 재채점 6/10 → #128 액티비티 1줄 더해 23줄(4ab954d) → 3차 7/10 PASS · 23줄 검사 빌드 실측은 12-04 아침(LC [GO]) → [GATE?]",
+  "as_of": "2026-12-04T20:10:00+09:00",
+  "phase": "새해 Play 공개 준비 — 새 아이콘(#132 draft) · 프로덕션 신청 준비표 · 릴리스 유지 검사(#127 draft)",
+  "current_task": "TASK-2026-1203 rd-icon-apply-production-prep(LC life-coordinator-78) — 체크리스트 = docs/handoffs/TASK-2026-1203-rd-icon-apply-production-prep-REPORT.md. 12-03 밤: #132 testDebugUnitTest 665/0/1 · verifyRoborazziDebug 통과(head 640a8a1) · #127 진짜 규칙을 지운 음성 대조가 등록기 3개로 멈춤 · 원복 뒤 667/0/1 · critic 지적으로 release-keeps 23줄(4ab954d)",
   "waiting_on": [
-    "LC: 사용자 복귀 뒤 #127 PASS 재전달 → 머지",
-    "사용자: 다음 서명 번들 로그에 «릴리스 유지 검사(release): 23줄 …» 한 줄 확인"
+    "LC: #132 합친 head 검사 통과 뒤 머지(PASS-관찰 12-04 20:2x)",
+    "사용자: 신청서 «사용자에게 물을 것» 칸 · 예비 테스터 2~3명 더하기 · 글꼴 파일 받기 확인",
+    "Google: 비공개 테스트 14일(콘솔 12-04 «8일» → 어림 12-10)"
   ],
   "next_actions": [
-    "#127 머지 · 가지 정리",
-    "판정 로직 buildSrc 이동 + 견본 시험(후속)",
-    "#116 «위 변을 못 봄» 후속"
+    "#132 squash 머지 · 가지 정리 (#127은 12-04 2a157d3로 머지됨 · 23줄 r8Debug 검사 통과)",
+    "글꼴(TASK-2026-1204 kyobo) — 가지 feat/kyobo-handwriting-font · 파일 없이 되는 빌드 스크립트 · 시험부터",
+    "테마 아이콘 단색층 바깥 띠 확인(LC 관찰)"
   ],
   "metrics": {
-    "unit_tests_after_round": "#127 testDebugUnitTest 642/0/1 · CI unit-test success",
+    "unit_tests_after_round": "#132 head 640a8a1 testDebugUnitTest 665/0/1 · verifyRoborazziDebug 통과 · #127 head 17cb9b4 minifyR8DebugWithR8+testDebugUnitTest 667/0/1",
     "unit_test_classes": 67,
     "screenshot_baselines": 19,
     "room_schema_version": 3,
