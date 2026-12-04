@@ -42,6 +42,42 @@ class R8RulesPolicyTest {
     assertTrue("r8Debug 블록 안에 중첩 블록이 있다", !block.contains("{"))
   }
 
+  /**
+   * 릴리스 유지 검사(2026-12-01): 축소 결과에서 «있어야 하는 클래스 · 생성자»가 빠지거나 이름이 바뀌면 빌드가 멈춘다.
+   * 검사 자체는 R8 결과(mapping.txt · dex)를 보는 Gradle 단계라 단위 시험이 돌리지 못한다 — 목록 꼴과 배선만 고정한다.
+   * 배선이 실제로 빌드를 멈추는지는 음성 대조(목록에 없는 줄 1개 → 축소 태스크 실패)로만 보증된다(REPORT 2026-12-01 §4).
+   */
+  @Test
+  fun releaseKeepsListCoversNameBuiltClasses() {
+    val lines = File("release-keeps.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+    val entry = Regex("""^[\w.$]+\.([\w$]+): \1\([\w.$, ]*\)( \| rename-ok)?$""") // 배열 인자는 검사기 descriptor()가 못 읽으므로 꼴에서 막는다
+    lines.forEach { assertTrue("꼴이 아니다(클래스: 단순이름(인자) [| rename-ok]): $it", entry.matches(it)) }
+    listOf(
+      "androidx.core.app.CoreComponentFactory: CoreComponentFactory()",
+      "com.google.mlkit.vision.text.internal.TextRegistrar: TextRegistrar()",
+      "com.example.data.AppDatabase_Impl: AppDatabase_Impl()",
+      "com.example.MainActivity: MainActivity()",
+    ).forEach { assertTrue("release-keeps.txt에 없다: $it", it in lines) }
+    // ViewModel 줄은 (Application) 생성자 · rename-ok (ViewModelCleanupPolicyTest가 «이름(»을 생성 코드로 읽으므로 나눠서 본다)
+    val vm = lines.singleOrNull { it.startsWith("com.example.ui.viewmodel.ReadingViewModel: ") }
+    assertTrue("release-keeps.txt에 ViewModel 줄이 없다", vm != null && vm.endsWith("(android.app.Application) | rename-ok"))
+    // 이름 문자열로 찾는 것(매니페스트 · meta-data · Room _Impl)에 rename-ok가 붙으면 이름 검사가 빠진다
+    lines.filter { it.endsWith("| rename-ok") }.forEach {
+      assertTrue("rename-ok는 클래스 참조로 만드는 ViewModel만: $it", it.startsWith("com.example.ui.viewmodel."))
+    }
+  }
+
+  @Test
+  fun everyMinifyTaskChecksReleaseKeeps() {
+    val code = gradle.readText()
+    assertTrue("release-keeps.txt를 읽지 않는다", "file(\"release-keeps.txt\")" in code)
+    assertTrue("축소 태스크마다 검사가 걸리지 않는다", "it.name.startsWith(\"minify\") && it.name.endsWith(\"WithR8\")" in code)
+    assertTrue("검사가 mapping.txt를 보지 않는다", "outputs/mapping/\$variant/mapping.txt" in code)
+    assertTrue("검사가 dex를 dexdump로 보지 않는다", "ProcessBuilder(dexdump.path, dex.path)" in code)
+    assertTrue("검사가 빌드를 멈추지 않는다", "throw GradleException(" in code)
+    assertTrue("빈 목록이 통과한다", "if (required.isEmpty()) fail(" in code)
+  }
+
   /** 폰에 Play 설치본과 나란히 깔릴 때 아이콘 이름으로 가른다 — r8Debug 이름이 main 이름과 달라야 한다. */
   @Test
   fun r8DebugHasItsOwnLabel() {

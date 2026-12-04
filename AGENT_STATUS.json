@@ -1,20 +1,19 @@
 {
-  "as_of": "2026-11-29T20:30:00+09:00",
-  "phase": "4번째 빌드 — 3번째 빌드 비공개 테스트 검토 중 · 둘레 규칙 원인 문서(HO-2026-1129 top-edge)",
-  "current_task": "«위 변을 못 봄» 원인 1쪽 docs/quality/ENCLOSURE-TOP-EDGE-2026-11.md(코드 0 · 기본값 변경 0 · PR #125) — 이 한 쪽에서: 사진은 (e) 둘레가 어절 상자 안을 지남 3/6 · 스캔은 (a) 문턱 4/6이 한 단계를 밈 · 손잡이 하나로 켜짐 0. 3번째 빌드 3 (1.2) Alpha 검토 전송 · #123 머지 bdeee88",
+  "as_of": "2026-12-04T20:10:00+09:00",
+  "phase": "새해 Play 공개 준비 — 새 아이콘(#132 draft) · 프로덕션 신청 준비표 · 릴리스 유지 검사(#127 draft)",
+  "current_task": "TASK-2026-1203 rd-icon-apply-production-prep(LC life-coordinator-78) — 체크리스트 = docs/handoffs/TASK-2026-1203-rd-icon-apply-production-prep-REPORT.md. 12-03 밤: #132 testDebugUnitTest 665/0/1 · verifyRoborazziDebug 통과(head 640a8a1) · #127 진짜 규칙을 지운 음성 대조가 등록기 3개로 멈춤 · 원복 뒤 667/0/1 · critic 지적으로 release-keeps 23줄(4ab954d)",
   "waiting_on": [
-    "Google: 3 (1.2) 비공개 테스트 검토",
-    "LC: 원인 문서 PR 게이트",
-    "사용자: 폰 5줄(#123 화면) · 네모 원본 1장 · 둘레 표시 쪽 2장 이상"
+    "LC: #132 합친 head 검사 통과 뒤 머지(PASS-관찰 12-04 20:2x)",
+    "사용자: 신청서 «사용자에게 물을 것» 칸 · 예비 테스터 2~3명 더하기 · 글꼴 파일 받기 확인",
+    "Google: 비공개 테스트 14일(콘솔 12-04 «8일» → 어림 12-10)"
   ],
   "next_actions": [
-    "둘레 후보 1(상자를 가로지르는 세로 기둥 = 옆 변) 측정 PR(#116 가지 · 기본값 그대로 변형 행)",
-    "(f) 정렬 — 둘레 안 엔진 상자 유무 세기",
-    "디버그 덤프에 ML Kit 글자(symbol) 상자 열 — 기기 확인 1줄",
-    "#123 후속 경미(HO-2026-1129 precise-keep 인계 4)"
+    "#132 squash 머지 · 가지 정리 (#127은 12-04 2a157d3로 머지됨 · 23줄 r8Debug 검사 통과)",
+    "글꼴(TASK-2026-1204 kyobo) — 가지 feat/kyobo-handwriting-font · 파일 없이 되는 빌드 스크립트 · 시험부터",
+    "테마 아이콘 단색층 바깥 띠 확인(LC 관찰)"
   ],
   "metrics": {
-    "unit_tests_after_round": "#123 head 4d92701 testDebugUnitTest 637/0/1 · verifyRoborazziDebug exit 0",
+    "unit_tests_after_round": "#132 head 640a8a1 testDebugUnitTest 665/0/1 · verifyRoborazziDebug 통과 · #127 head 17cb9b4 minifyR8DebugWithR8+testDebugUnitTest 667/0/1",
     "unit_test_classes": 67,
     "screenshot_baselines": 19,
     "room_schema_version": 3,
@@ -28,6 +27,6 @@
     "round_2026_11_29": "critic: #122 6→8 · #120 8 · #123 6→6→7→8 · LC: #122 조건부(재게이트 없음) · #120 조건부 · #123 조건부(차단 2) → PASS · gradle 묶음 10(측정 실패 1 · 측정 1 · 구현 컴파일 실패 1 · 구현 1 · 조립+시험 1 · 전체 1 · verify 강제 종료 1 · verify 1 · 전체+verify 1 · r8Debug 조립 1)",
     "round_2026_11_29_evening": "3번째 빌드 업로드(Alpha 3 (1.2) · 검토 중 · 테스터 12명) · #123 머지 bdeee88 · gradle 1(GoldenMeasureTest · EXIT 0 · 18분) · #116 8241368(진단 · 테스트 소스만)"
   },
-  "head": "bdeee88",
-  "last_commit": "bdeee88 feat: keep the precise analysis result in a card on the record screen (never lost by a dismiss) (#123)"
+  "head": "9a19a65",
+  "last_commit": "9a19a65 docs: enclosure candidates measured (#126)"
 }

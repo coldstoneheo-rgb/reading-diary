@@ -1,17 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 펼친 책 + 밑줄. 안전 원(지름 66dp) 안에 있다. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:fillColor="#FDFBF7" android:pathData="M28,35.5 L52,40 L52,73 L28,68.5 Z" />
-    <path android:fillColor="#FDFBF7" android:pathData="M80,35.5 L56,40 L56,73 L80,68.5 Z" />
-    <path android:fillColor="#E9E1D2" android:pathData="M52,40 L56,40 L56,73 L52,73 Z" />
-    <path android:strokeColor="#8D8577" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M32.5,43.5 L47,46.2" />
-    <path android:strokeColor="#8D8577" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M32.5,51 L47,53.7" />
-    <path android:strokeColor="#8D8577" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M32.5,58.5 L43,60.5" />
-    <path android:strokeColor="#8D8577" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M61,46.2 L75.5,43.5" />
-    <path android:strokeColor="#8D8577" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M61,61.2 L75.5,58.5" />
-    <path android:strokeColor="#E0A63A" android:strokeWidth="4.2" android:strokeLineCap="round" android:pathData="M60.5,54.8 L76.5,51.8" />
-</vector>
+<!-- 꺾쇠 안 «문장서랍» 그림(2026-12-03 확정 판). 그림은 108dp 판의 74%로 줄였다 — 꺾쇠 끝이 안전 원(반지름 33dp)에 닿고, 마스크가 자르는 원(반지름 36dp)보다 3dp 안이다.
+     가장자리 바깥 띠는 그림을 거울로 이은 것 — 런처 움직임 때만 보인다. 원본·만든 방법: docs/handoffs/TASK-2026-1203-rd-icon-apply-production-prep-REPORT.md -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/ic_launcher_art"
+    android:gravity="fill" />
