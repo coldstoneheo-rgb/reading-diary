@@ -41,9 +41,9 @@
 ## 1. 글꼴 발주 완료 조건 (12)
 
 - [x] 1. 사용 조건 원문 대조 (공식 원문 · LC 보강과 다른 점 0)
-- [ ] 2. 글꼴 파일 레포 0 · .gitignore
+- [~] 2. 글꼴 파일 레포 0 · .gitignore (gitignore · 시험 씀 · `git log --stat` 확인은 PR 때)
 - [ ] 3. 파일 없는 환경: CI 초록 · release는 까닭 적힌 오류
-- [ ] 4. sha256 원본 = 앱 안
+- [~] 4. sha256 원본 = 앱 안 (원본 d15c23b1… 기록 · APK 안 대조는 빌드 뒤)
 - [ ] 5. 비교판 ㉠㉡㉢ × 1.0/1.5
 - [ ] 6. 고른 판 구현 · 자리 목록
 - [ ] 7. 없는 글자 대체 캡처
@@ -52,3 +52,17 @@
 - [ ] 10. 설치 크기
 - [ ] 11. 시험 · 변이 · R8
 - [ ] 12. critic → checks → REPORT/WORKLOG/AGENT_STATUS → [GATE?]
+
+## 2. 글꼴 파일 (12-04 20:18)
+
+- 받기: 사용자가 rd 창에 직접 «교보 글꼴 받아도 됨»(20:1x) → 공식 페이지 «2020 박도연» 탭 «OTF 맥용» · 로그인 · 결제 · 약관 0.
+- 파일: `KyoboHandwriting2020pdy.otf` · 4,917,112 B(LC 낮 기록과 같음) · sha256 `d15c23b18c2c7daf9d7c52f30eec7e6042389e15116a2db6cc3ae183794dd5d0` · 자리 `C:\Users\colds\.reading-diary-fonts\`(이름 · 바이트 그대로).
+- 실수 1(기록): 첫 클릭 때 탭이 2025로 남아 «2025 이유빈» OTF가 함께 받아졌다 → 쓰지 않고 바로 지움. 중복 2020 사본도 지움.
+
+## 3. 코드 (20:2x · 쓰기만, 컴파일 · 시험은 내일 [HEAVY?] 뒤)
+
+- `.gitignore`: `*.otf` `*.ttf`(대문자 포함).
+- `app/build.gradle.kts`: `CopyKyoboFont` 태스크(변형마다) → `build/generated/kyoboFont/<variant>/fonts/<원래 이름>` · `variant.sources.assets.addGeneratedSourceDirectory` · release만 파일 필수(없거나 sha256 다르면 «어디서 받아 어디에 두는가»를 적은 GradleException) · 그 밖은 경고 1줄 뒤 기기 글꼴 · `minifyReleaseWithR8` 태스크가 없으면 설정 단계에서 실패(LC 관찰 ㉠).
+- `ui/theme/HandwritingFont.kt`: `pickAsset`(순수) · `family(assets)` = `FontFamily(Font(path, assets, Normal))` 또는 null.
+- `KyoboFontPolicyTest`: 레포 안 글꼴 파일 0 · .gitignore · 배선 4줄 · pickAsset.
+- 남은 것: 넣는 자리(비교판 뒤) · 메인 스레드 밖 preload · 변이(배선 되돌리면 빨강) · APK 안 파일 sha256 대조 · 설치 크기 · R8 release assets 확인.

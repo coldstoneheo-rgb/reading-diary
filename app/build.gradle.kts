@@ -189,6 +189,77 @@ tasks.matching { it.name.startsWith("minify") && it.name.endsWith("WithR8") }.co
   }
 }
 
+// 검사 붙은 태스크 0이면 실패(LC 관찰 12-04): 위 검사는 태스크 이름으로 붙는다. AGP가 이름을 바꾸면 검사가 조용히 빠지므로
+// 출시 축소 태스크가 그 이름으로 있는지 설정 단계에서 확인한다.
+afterEvaluate {
+  if ("minifyReleaseWithR8" !in tasks.names) {
+    throw GradleException("릴리스 유지 검사가 붙을 태스크 minifyReleaseWithR8이 없다 — AGP 태스크 이름이 바뀌었는지 보고 위 tasks.matching 조건을 고친다")
+  }
+}
+
+// 교보 손글씨 2020 박도연(TASK-2026-1204): 사용 조건이 «수정 및 변경(디지털 포맷 변경), 개작, 개명, 재배포»를 금한다.
+// 공개 레포에 파일을 올리면 재배포이므로 파일은 레포 밖에 두고(.gitignore *.otf), 빌드 때 생성 assets로 바이트 · 이름 그대로 복사한다.
+// res/font는 소문자 파일명을 강요해 «개명»이 되므로 쓰지 않는다 → 앱은 assets/fonts/의 파일을 Font(path, assetManager)로 읽는다.
+// 파일 자리: local.properties «kyobo.font.path» → 환경변수 KYOBO_FONT_PATH → ~/.reading-diary-fonts/KyoboHandwriting2020pdy.otf
+// 파일이 없으면 debug · 단위 시험 · CI는 기기 글꼴로 간다(경고 1줄). release는 까닭을 적은 오류로 멈춘다.
+val kyoboFontName = "KyoboHandwriting2020pdy.otf"
+val kyoboFontSha256 = "d15c23b18c2c7daf9d7c52f30eec7e6042389e15116a2db6cc3ae183794dd5d0" // 2026-12-04 공식 배포 파일(4,917,112 B)
+val kyoboFontFile: File = run {
+  val local = rootProject.file("local.properties").takeIf { it.exists() }?.let { f ->
+    java.util.Properties().apply { f.inputStream().use { load(it) } }.getProperty("kyobo.font.path")
+  }
+  val path = local ?: System.getenv("KYOBO_FONT_PATH")
+    ?: File(System.getProperty("user.home"), ".reading-diary-fonts/$kyoboFontName").path
+  File(path)
+}
+
+abstract class CopyKyoboFont : DefaultTask() {
+  @get:Internal abstract val fontPath: Property<String>
+  @get:Input abstract val expectedSha256: Property<String>
+  @get:Input abstract val required: Property<Boolean>
+  @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+  @get:Input
+  val fontState: String
+    get() = File(fontPath.get()).let { if (it.isFile) "${it.length()}:${it.lastModified()}" else "absent" }
+
+  @TaskAction
+  fun copy() {
+    val out = outputDir.get().asFile.resolve("fonts")
+    out.deleteRecursively()
+    out.mkdirs()
+    val src = File(fontPath.get())
+    val how = "교보문고 store.kyobobook.co.kr/handwriting/font → «2020 박도연» 탭 → «OTF 맥용»으로 받은 파일을 " +
+      "이름 · 바이트 그대로 ${src.path}에 둔다(다른 자리면 local.properties에 kyobo.font.path=<경로>). 레포에는 넣지 않는다(재배포 금지)."
+    if (!src.isFile) {
+      if (required.get()) throw GradleException("교보 글꼴 파일이 없다: ${src.path}\n$how")
+      logger.warn("교보 글꼴 파일 없음(${src.path}) — 이 빌드는 기기 글꼴로 간다. $how")
+      return
+    }
+    val sha = java.security.MessageDigest.getInstance("SHA-256").digest(src.readBytes()).joinToString("") { "%02x".format(it) }
+    if (sha != expectedSha256.get()) {
+      val msg = "교보 글꼴 파일의 sha256이 공식 배포본과 다르다($sha) — 변환 · 추림 · 다른 판이면 쓰지 않는다.\n$how"
+      if (required.get()) throw GradleException(msg)
+      logger.warn(msg)
+      return
+    }
+    src.copyTo(out.resolve(src.name))
+  }
+}
+
+androidComponents {
+  onVariants { variant ->
+    val cap = variant.name.replaceFirstChar { it.uppercase() }
+    val copy = tasks.register<CopyKyoboFont>("copy${cap}KyoboFont") {
+      fontPath.set(kyoboFontFile.path)
+      expectedSha256.set(kyoboFontSha256)
+      required.set(variant.buildType == "release")
+      outputDir.set(layout.buildDirectory.dir("generated/kyoboFont/${variant.name}"))
+    }
+    variant.sources.assets?.addGeneratedSourceDirectory(copy, CopyKyoboFont::outputDir)
+  }
+}
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {
