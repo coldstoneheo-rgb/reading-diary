@@ -12,7 +12,7 @@
 - [x] 3. 바꾸는 곳 — `git grep` 수 · 한 상수(§2)
 - [x] 4. 시험 — `GeminiRequestTest` 4건 · GitHub 검사 초록(54fc607) · 변이 빨강 확인(§3)
 - [x] 5. 실제 호출 0 · 측정 계획 1쪽(§4, 실행 0)
-- [ ] 6. draft PR · checks · critic · WORKLOG · AGENT_STATUS → [GATE?]
+- [x] 6. draft PR #133 · checks 초록(81f4001 run 47327238512 · 변이 빨강 run 47326623663) · critic 8/10 PASS · WORKLOG · AGENT_STATUS → [GATE?]
 
 ## 1. 근거 (2026-12-04 읽음 · `ai.google.dev/...`는 `aistudio.google.com/...`로 301)
 
