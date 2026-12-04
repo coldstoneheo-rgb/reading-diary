@@ -55,6 +55,7 @@ object GeminiApiClient {
         }
         return JSONObject().apply {
             put("contents", JSONArray().put(content))
+            put("generationConfig", JSONObject().put("thinkingConfig", JSONObject().put("thinkingLevel", THINKING_LEVEL)))
         }
     }
 
