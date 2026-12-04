@@ -66,3 +66,4 @@
 - `ui/theme/HandwritingFont.kt`: `pickAsset`(순수) · `family(assets)` = `FontFamily(Font(path, assets, Normal))` 또는 null.
 - `KyoboFontPolicyTest`: 레포 안 글꼴 파일 0 · .gitignore · 배선 4줄 · pickAsset.
 - 남은 것: 넣는 자리(비교판 뒤) · 메인 스레드 밖 preload · 변이(배선 되돌리면 빨강) · APK 안 파일 sha256 대조 · 설치 크기 · R8 release assets 확인.
+- 첫 화면 설계(내일 구현): 앱에 스플래시 라이브러리가 없다(`MainActivity.kt:64` onCreate → `:74` setContent). 의존성을 더하지 않고 onCreate에서 `Dispatchers.IO`로 `HandwritingFont.family(assets)` + `createFontFamilyResolver(this).preload(…)` → 끝날 때까지 `decorView`의 `OnPreDrawListener`가 false(상한 400ms, 넘으면 기기 글꼴로 그리고 글꼴은 다음 화면부터) — 첫 프레임 전에 글꼴이 정해져 바뀜이 보이지 않게. 에뮬레이터 화면 기록으로 확인.
