@@ -1,20 +1,18 @@
 {
-  "as_of": "2026-11-29T20:30:00+09:00",
-  "phase": "4번째 빌드 — 3번째 빌드 비공개 테스트 검토 중 · 둘레 규칙 원인 문서(HO-2026-1129 top-edge)",
-  "current_task": "«위 변을 못 봄» 원인 1쪽 docs/quality/ENCLOSURE-TOP-EDGE-2026-11.md(코드 0 · 기본값 변경 0 · PR #125) — 이 한 쪽에서: 사진은 (e) 둘레가 어절 상자 안을 지남 3/6 · 스캔은 (a) 문턱 4/6이 한 단계를 밈 · 손잡이 하나로 켜짐 0. 3번째 빌드 3 (1.2) Alpha 검토 전송 · #123 머지 bdeee88",
+  "as_of": "2026-12-01T16:50:00+09:00",
+  "phase": "3번째 빌드 비공개 테스트 중 — 릴리스(R8) 빌드 점검(TASK-2026-1201 · 창 reading-diary-5a)",
+  "current_task": "#127 릴리스 유지 검사 draft — 12-03 진짜 규칙 음성 대조(등록기 3개로 멈춤) · critic 재채점 6/10 → #128 액티비티 1줄 더해 23줄(4ab954d) → 3차 7/10 PASS · 23줄 검사 빌드 실측은 12-04 아침(LC [GO]) → [GATE?]",
   "waiting_on": [
-    "Google: 3 (1.2) 비공개 테스트 검토",
-    "LC: 원인 문서 PR 게이트",
-    "사용자: 폰 5줄(#123 화면) · 네모 원본 1장 · 둘레 표시 쪽 2장 이상"
+    "LC: 사용자 복귀 뒤 #127 PASS 재전달 → 머지",
+    "사용자: 다음 서명 번들 로그에 «릴리스 유지 검사(release): 23줄 …» 한 줄 확인"
   ],
   "next_actions": [
-    "둘레 후보 1(상자를 가로지르는 세로 기둥 = 옆 변) 측정 PR(#116 가지 · 기본값 그대로 변형 행)",
-    "(f) 정렬 — 둘레 안 엔진 상자 유무 세기",
-    "디버그 덤프에 ML Kit 글자(symbol) 상자 열 — 기기 확인 1줄",
-    "#123 후속 경미(HO-2026-1129 precise-keep 인계 4)"
+    "#127 머지 · 가지 정리",
+    "판정 로직 buildSrc 이동 + 견본 시험(후속)",
+    "#116 «위 변을 못 봄» 후속"
   ],
   "metrics": {
-    "unit_tests_after_round": "#123 head 4d92701 testDebugUnitTest 637/0/1 · verifyRoborazziDebug exit 0",
+    "unit_tests_after_round": "#127 testDebugUnitTest 642/0/1 · CI unit-test success",
     "unit_test_classes": 67,
     "screenshot_baselines": 19,
     "room_schema_version": 3,
@@ -28,6 +26,6 @@
     "round_2026_11_29": "critic: #122 6→8 · #120 8 · #123 6→6→7→8 · LC: #122 조건부(재게이트 없음) · #120 조건부 · #123 조건부(차단 2) → PASS · gradle 묶음 10(측정 실패 1 · 측정 1 · 구현 컴파일 실패 1 · 구현 1 · 조립+시험 1 · 전체 1 · verify 강제 종료 1 · verify 1 · 전체+verify 1 · r8Debug 조립 1)",
     "round_2026_11_29_evening": "3번째 빌드 업로드(Alpha 3 (1.2) · 검토 중 · 테스터 12명) · #123 머지 bdeee88 · gradle 1(GoldenMeasureTest · EXIT 0 · 18분) · #116 8241368(진단 · 테스트 소스만)"
   },
-  "head": "bdeee88",
-  "last_commit": "bdeee88 feat: keep the precise analysis result in a card on the record screen (never lost by a dismiss) (#123)"
+  "head": "9a19a65",
+  "last_commit": "9a19a65 docs: enclosure candidates measured (#126)"
 }
