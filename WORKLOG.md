@@ -433,3 +433,16 @@ signals:
 **의미.** 확정 아이콘이 앱 층(적응형 · 단색 · 옛 방식)에 들어가 665개 시험과 스크린샷 비교를 통과했고, #127의 검사가 #92를 고친 바로 그 규칙이 빠지면 서명 전에 멈춘다는 것을 실측했다. 남은 것은 아침 무거운 실행 한 묶음(#127 23줄 검사 · 에뮬레이터 캡처)과 게이트 2건.
 
 **아침에 이을 것 3(21:40 기준).** ① LC [GO] 뒤 #127 23줄 검사 → critic → [GATE?] ② 메인 체크아웃 detach 빌드 → 에뮬레이터 캡처 4종 → #132 [GATE?] ③ 콘솔 «8일» 재확인(읽기만).
+
+---
+date: 2026-12-04
+agent: local worker (LC life-coordinator-d2 · Opus 5.5)
+scope: merge #127 · #132 · fix #133 Gemini 모델 이름 + 생각 수준 · feat 교보 글꼴(가지 진행)
+signals:
+  synergy: "공식 문서에서 모델 상태 · 값 · 생각 설정 철자를 확인하는 절차는 다른 앱의 Gemini 호출에도 같다"
+  monetization: "자기 키 사용자의 정밀 분석 값 — 생각 토큰은 출력 값으로 청구. 1-1부터 3.6-flash 값 두 배"
+  learning: "생각 설정은 API마다 철자가 다르다(Interactions = generation_config.thinking_level 소문자 · generateContent = generationConfig.thinkingConfig.thinkingLevel 대문자 enum) — 가이드 예만 보고 넣지 않는다"
+  idea: "MINIMAL vs MEDIUM 측정 — 출시 뒤 개선 후보(실행 0)"
+---
+
+**의미.** 내려간 모델 이름의 자동 연결에서 벗어나고, 생각 수준을 오늘 동작(medium)으로 글자로 못박았다 — 값을 줄이는 MINIMAL은 측정 뒤 한 줄. 서명 전 실제 호출 1회가 막는 항목. #127 · #132는 머지됐다.

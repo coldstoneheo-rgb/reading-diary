@@ -1,16 +1,16 @@
 {
-  "as_of": "2026-12-04T20:10:00+09:00",
-  "phase": "새해 Play 공개 준비 — 새 아이콘(#132 draft) · 프로덕션 신청 준비표 · 릴리스 유지 검사(#127 draft)",
-  "current_task": "TASK-2026-1203 rd-icon-apply-production-prep(LC life-coordinator-78) — 체크리스트 = docs/handoffs/TASK-2026-1203-rd-icon-apply-production-prep-REPORT.md. 12-03 밤: #132 testDebugUnitTest 665/0/1 · verifyRoborazziDebug 통과(head 640a8a1) · #127 진짜 규칙을 지운 음성 대조가 등록기 3개로 멈춤 · 원복 뒤 667/0/1 · critic 지적으로 release-keeps 23줄(4ab954d)",
+  "as_of": "2026-12-04T20:50:00+09:00",
+  "phase": "새해 Play 공개 준비 — #127 · #132 머지 끝 · 정밀 분석 모델 이름(#133 draft) · 교보 글꼴(가지 진행)",
+  "current_task": "유료 정책 문항 8 — #133 gemini-3.6-flash 직접 + thinkingLevel MEDIUM 명시(오늘 동작 그대로 · MINIMAL은 측정 뒤 한 줄) (REPORT docs/handoffs/TASK-2026-1204-rd-gemini-model-name-REPORT.md) · critic 8/10 PASS",
   "waiting_on": [
-    "LC: #132 합친 head 검사 통과 뒤 머지(PASS-관찰 12-04 20:2x)",
-    "사용자: 신청서 «사용자에게 물을 것» 칸 · 예비 테스터 2~3명 더하기 · 글꼴 파일 받기 확인",
+    "LC: #133 [GATE?] 판정",
+    "사용자: **서명 전 막는 항목** — 실제 호출 1회(사용자 폰 · 출시와 같은 설정의 빌드 · 정밀 분석 1장 → 결과가 나오는지 · 어림 약 14원). MINIMAL 측정은 출시 뒤 개선 후보(REPORT §4)",
     "Google: 비공개 테스트 14일(콘솔 12-04 «8일» → 어림 12-10)"
   ],
   "next_actions": [
-    "#132 squash 머지 · 가지 정리 (#127은 12-04 2a157d3로 머지됨 · 23줄 r8Debug 검사 통과)",
-    "글꼴(TASK-2026-1204 kyobo) — 가지 feat/kyobo-handwriting-font · 파일 없이 되는 빌드 스크립트 · 시험부터",
-    "테마 아이콘 단색층 바깥 띠 확인(LC 관찰)"
+    "#133 checks · 변이(생각 줄 뺀 커밋 빨강) → [GATE?]",
+    "교보 글꼴(feat/kyobo-handwriting-font) — 내일 [HEAVY?] 뒤 컴파일 · 시험 · 비교판",
+    "테마 아이콘 단색층 바깥 띠 재확인"
   ],
   "metrics": {
     "unit_tests_after_round": "#132 head 640a8a1 testDebugUnitTest 665/0/1 · verifyRoborazziDebug 통과 · #127 head 17cb9b4 minifyR8DebugWithR8+testDebugUnitTest 667/0/1",
