@@ -48,7 +48,7 @@
 - [ ] 6. 고른 판 구현 · 자리 목록
 - [ ] 7. 없는 글자 대체 캡처
 - [ ] 8. 360dp · 1.5배 잘림 0 · 카드 수 전/후
-- [ ] 9. 첫 화면 글꼴 메인 스레드 밖 · 깜빡임 0
+- [~] 9. 첫 화면 글꼴 메인 스레드 밖 · 깜빡임 0 (코드 cae3806 · MainActivity holdFirstFrameForHandwritingFont · 컴파일 · 에뮬레이터 기록은 내일)
 - [ ] 10. 설치 크기
 - [ ] 11. 시험 · 변이 · R8
 - [ ] 12. critic → checks → REPORT/WORKLOG/AGENT_STATUS → [GATE?]
