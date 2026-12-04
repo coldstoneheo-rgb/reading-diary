@@ -407,6 +407,19 @@ signals:
 둘레 규칙은 한 쪽(6개)에서 손잡이 하나로 켜지는 정답이 0이고, 한 단계를 밀어도 다음 단계에서 다시 막힘을 수로 보였다 — 사진 쪽 실패는 규칙의 전제(«표시는 어절 상자 바깥을 돈다»)가 이 쪽 표시와 맞지 않는 데서 오는 것으로 보이고(한 쪽 6개 · 손잡이가 글자 획도 되살려 혼자 가르지 못함), 스캔 쪽은 문턱이 겹친다.
 
 ---
+date: 2026-12-01
+agent: local worker (창 reading-diary-5a · LC life-coordinator-29 · TASK-2026-1201 rd-release-build-check · Opus 5.5)
+scope: check — 릴리스(R8) 빌드에서만 깨지는 곳 점검(정적 22 · 실행 18) · fix #127 릴리스 유지 검사(draft · LC PASS-관찰)
+signals:
+  synergy: "같은 계정 다른 앱의 위젯 사고(R8이 이름으로 만드는 생성자를 지움)를 이 앱 목록 22줄로 옮겨, 서명 번들 전에 멈추는 자리를 만들었다"
+  monetization: "0 — 테스터 12명 14일 채움을 지키는 방어(한 명만 나가도 다시 시작)"
+  learning: "R8 seeds.txt는 «살아 있음» 근거가 못 된다 — seeds에 있는 생성자가 dex에 없었고(coroutines), 이름이 바뀐 클래스도 seeds에 남는다. 판정은 mapping(이름) + dex(생성자)"
+  idea: "판정 로직을 buildSrc로 옮겨 mapping · dexdump 견본으로 단위 시험 — 지금은 음성 대조 3/3이 유일한 보증"
+---
+
+**의미.** 테스터 손의 3번째 빌드와 같은 R8 구성에서 이름으로 만들어지는 22개와 실사용 18개 길이 모두 살아 있음을 dex와 에뮬레이터로 보였다(깨진 곳 0 · 새 빌드 불필요). 다음 빌드부터는 R8이 그 목록을 지우거나 이름을 바꾸면 축소 태스크에서 빌드가 멈춘다(양성 exit 0 · 음성 대조 exit 1 · 3/3). critic 1차가 seeds.txt 기준의 구멍을 실측 반례로 잡아 dex 기준으로 바꿨다. release 변형 실측은 다음 서명 번들 로그 한 줄로 남았다.
+
+---
 date: 2026-12-03
 agent: local worker (TASK-2026-1203 rd-icon-apply-production-prep, Opus 5.5)
 scope: feat — 새 런처 아이콘(#132 draft) · docs — 프로덕션 신청 준비표 · fix — 릴리스 유지 검사 진짜 규칙 음성 대조(#127)
