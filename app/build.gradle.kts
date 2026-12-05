@@ -1,3 +1,6 @@
+import java.security.MessageDigest
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -198,7 +201,7 @@ val kyoboFontName = "KyoboHandwriting2020pdy.otf"
 val kyoboFontSha256 = "d15c23b18c2c7daf9d7c52f30eec7e6042389e15116a2db6cc3ae183794dd5d0" // 2026-12-04 공식 배포 파일(4,917,112 B)
 val kyoboFontFile: File = run {
   val local = rootProject.file("local.properties").takeIf { it.exists() }?.let { f ->
-    java.util.Properties().apply { f.inputStream().use { load(it) } }.getProperty("kyobo.font.path")
+    Properties().apply { f.inputStream().use { load(it) } }.getProperty("kyobo.font.path")
   }
   val path = local ?: System.getenv("KYOBO_FONT_PATH")
     ?: File(System.getProperty("user.home"), ".reading-diary-fonts/$kyoboFontName").path
@@ -228,7 +231,7 @@ abstract class CopyKyoboFont : DefaultTask() {
       logger.warn("교보 글꼴 파일 없음(${src.path}) — 이 빌드는 기기 글꼴로 간다. $how")
       return
     }
-    val sha = java.security.MessageDigest.getInstance("SHA-256").digest(src.readBytes()).joinToString("") { "%02x".format(it) }
+    val sha = MessageDigest.getInstance("SHA-256").digest(src.readBytes()).joinToString("") { "%02x".format(it) }
     if (sha != expectedSha256.get()) {
       val msg = "교보 글꼴 파일의 sha256이 공식 배포본과 다르다($sha) — 변환 · 추림 · 다른 판이면 쓰지 않는다.\n$how"
       if (required.get()) throw GradleException(msg)
