@@ -76,6 +76,11 @@ class R8RulesPolicyTest {
     assertTrue("검사가 dex를 dexdump로 보지 않는다", "ProcessBuilder(dexdump.path, dex.path)" in code)
     assertTrue("검사가 빌드를 멈추지 않는다", "throw GradleException(" in code)
     assertTrue("빈 목록이 통과한다", "if (required.isEmpty()) fail(" in code)
+    // 이름으로 붙는 검사라 AGP가 태스크 이름을 바꾸면 조용히 빠진다 — 설정 단계에서 세 태스크가 있는지 본다
+    listOf("minifyReleaseWithR8", "minifyReleaseR8CheckWithR8", "minifyR8DebugWithR8").forEach {
+      assertTrue("검사 붙을 태스크 확인에서 빠졌다: $it", "\"$it\"" in code)
+    }
+    assertTrue("검사 붙을 태스크가 없어도 빌드가 멈추지 않는다", Regex("""if \(missing\.isNotEmpty\(\)\) \{\s+throw GradleException\(""").containsMatchIn(code))
   }
 
   /** 폰에 Play 설치본과 나란히 깔릴 때 아이콘 이름으로 가른다 — r8Debug 이름이 main 이름과 달라야 한다. */

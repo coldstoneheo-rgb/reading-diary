@@ -189,6 +189,16 @@ tasks.matching { it.name.startsWith("minify") && it.name.endsWith("WithR8") }.co
   }
 }
 
+// 검사 붙을 태스크가 없으면 실패(2026-12-04 인계 3): 위 검사는 태스크 이름(minify…WithR8)으로 붙는다. AGP가 이름을 바꾸면
+// tasks.matching이 아무것도 고르지 않아 검사가 조용히 빠지고 빌드는 초록이다. 축소하는 빌드 타입 셋의 태스크가 그 이름으로 있는지
+// 설정 단계에서 확인한다(AGP는 자기 afterEvaluate에서 변형 태스크를 등록하고, 이 블록은 그 뒤에 돈다).
+afterEvaluate {
+  val missing = listOf("minifyReleaseWithR8", "minifyReleaseR8CheckWithR8", "minifyR8DebugWithR8").filter { it !in tasks.names }
+  if (missing.isNotEmpty()) {
+    throw GradleException("릴리스 유지 검사가 붙을 태스크가 없다: $missing — AGP 태스크 이름이 바뀌었는지 보고 위 tasks.matching 조건을 고친다")
+  }
+}
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {
