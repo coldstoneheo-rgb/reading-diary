@@ -236,6 +236,52 @@ class ReadingViewModelOcrTest {
     assertEquals(OcrState.Idle, vm.ocrState.value)
   }
 
+  /** 디코드 가능한 실제 PNG(화면이 쓰는 URI 진입점용). */
+  private fun pngUri(name: String): android.net.Uri {
+    val file = java.io.File(ApplicationProvider.getApplicationContext<Application>().cacheDir, name)
+    file.outputStream().use { Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    return android.net.Uri.fromFile(file)
+  }
+
+  /** 추출기에 넘어간 비트맵을 잡아 둔다. gate가 열릴 때까지 끝나지 않는다(ML Kit처럼 취소와 무관하게 읽는 중). */
+  private class HoldingExtractor(private val outcome: OcrOutcome) : TextExtractor {
+    val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+    @Volatile var seen: Bitmap? = null
+    override suspend fun extract(bitmap: Bitmap): OcrOutcome { seen = bitmap; gate.await(); return outcome }
+  }
+
+  /** 취소(화면 이탈 · 사진 바꾸기)되면 추출기가 아직 읽고 있을 수 있는 비트맵을 회수하지 않는다 — GC에 맡긴다. */
+  @Test
+  fun cancelledWhileExtracting_leavesTheBitmapToGc() {
+    val holding = HoldingExtractor(OcrOutcome.Text("stale"))
+    val vm = viewModel(holding)
+    vm.processUnderlineOcr(pngUri("cancel.png"), 0f, false, 0f, 0f, 1f, 1f)
+    awaitUntil { holding.seen != null }
+    val handed = holding.seen!!
+
+    vm.resetOcrState()
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(OcrState.Idle, vm.ocrState.value)
+    assertTrue("취소됐는데 추출기가 읽던 비트맵을 회수했다", !handed.isRecycled)
+  }
+
+  /** 정상으로 끝나면(글 없음 = 미리 선택으로 넘기지 않음) 그 자리에서 회수한다 — 위 시험이 «아예 회수 안 함»으로 통과하지 않게. */
+  @Test
+  fun finishedWithoutHandOff_recyclesTheBitmap() {
+    val holding = HoldingExtractor(OcrOutcome.NoText)
+    val vm = viewModel(holding)
+    vm.processUnderlineOcr(pngUri("done.png"), 0f, false, 0f, 0f, 1f, 1f)
+    awaitUntil { holding.seen != null }
+    val handed = holding.seen!!
+
+    holding.gate.complete(Unit)
+    awaitUntil { vm.ocrState.value is OcrState.Error }
+
+    assertTrue(vm.ocrState.value is OcrState.Error)
+    assertTrue("정상으로 끝났는데 비트맵을 회수하지 않았다", handed.isRecycled)
+  }
+
   @Test
   fun engineFailure_becomesErrorWithEngineMessage() = runTest(dispatcher) {
     val vm = viewModel(FakeExtractor(OcrOutcome.Failed("모델 준비 중")))
