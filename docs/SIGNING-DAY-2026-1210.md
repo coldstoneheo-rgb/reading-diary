@@ -27,7 +27,7 @@
 | W0 | 판에 실을 PR 머지 — #134 · #136 · #137 **끝(12-05 밤 · main `4c2a2fe`)** · 남은 것: 글꼴이면 글꼴 PR(LC PASS + §4-3 실행 초록 뒤) | W1 전 · 12-09까지 |
 | W1 | 버전 올리기 PR(versionCode 4→5 · versionName 1.3→1.4 제안) · 앱 안 변경 이력 줄 · 출시 노트 초안 → critic · LC 게이트 · 머지 | 글꼴 여부(U2) 정해진 뒤 · 12-09까지 |
 | W2 | `gradle :app:assembleR8Debug` → APK를 드라이브 apk 폴더에 복사 · **끝(12-06 0시 · main `bb11897` · 2,672,664 B · sha256 `893aa5b5…05283` · 패키지 `.r8check` · versionCode 4 · 글꼴 없음(main 판) · 드라이브 apk 폴더 «reading-diary-r8check-vc4-bb11897.apk»)** | K-FACE 뒤 첫 묶음 |
-| W3 | 글꼴 비교판 캡처(§4) — 에뮬레이터 설치에 `debug.keystore` 복사(사용자 손)가 먼저 | K-FACE 뒤 · 열쇠 복사 뒤 |
+| W3 | 글꼴 비교판 캡처(§4) — 에뮬레이터 설치에 U0(열쇠 복사)가 먼저 | U0 뒤 |
 | W4 | 메인 체크아웃을 main · 깨끗 · origin/main으로 · `git log 4c2a2fe..origin/main`이 W1(· 글꼴 PR) · 문서 커밋뿐인지 확인 · 그 main SHA를 LC 창에 알림 · (12-06 0시 점검 APK를 만들려고 메인 체크아웃을 `bb11897`까지 한 번 앞으로 당김(LC 판정) — 서명 날 W4는 그대로 한다) | 서명 직전 · 사용자 «맞춰» 뒤 |
 | W5 | 글꼴 판이면 파일 자리(`local.properties` `kyobo.font.path` → `KYOBO_FONT_PATH` → `~/.reading-diary-fonts/`)의 sha256 = 빌드 스크립트 상수 | U4 전 |
 | W6 | 빌드 로그 «릴리스 유지 검사(release): …줄 모두» · 글꼴 판이면 AAB 안 글꼴 sha256 = 원본 · 크기 증가 ≤ 1.5MB(글꼴 원본 4,917,112 B · 압축 뒤 어림 1.19MB — 글꼴을 싣기로 정해지면 W1 뒤 판에서 워커가 미리 실측해 LC에 적는다) · versionCode 5 | U5 뒤 |
@@ -50,8 +50,8 @@
 | 1 | #134: `gradle :app:testDebugUnitTest --tests com.example.R8RulesPolicyTest` → `gradle :app:help` 종료 0 → 변이(태스크 이름 하나 바꿔 «붙을 태스크가 없다»로 멈추는지) → 되돌림 | 어림 3 ~ 5분 | ⚠ gradle 데몬 · **끝(12-05 밤 · 초록)** |
 | 2 | #134: `gradle :app:minifyR8DebugWithR8` 로그에 «릴리스 유지 검사(r8Debug)» 1줄 | 약 5 ~ 9분(실측 4분 39초 ~ 8분 41초) | ⚠ R8 · **끝(12-05 밤 · 초록)** |
 | 3 | 글꼴 가지: `gradle :app:testDebugUnitTest --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx2g"` 전체 → 변이(글꼴 배선 되돌리면 빨강) | 어림 10 ~ 15분(실측 7분 45초는 시험 417개 때 · 11분 49초는 R8 포함 · 지금 시험 수가 더 많다) | ⚠ 가장 무거움 · 다른 창 gradle 0 확인 뒤 · **끝(12-06 0시 · 글꼴 가지 `1b9633a` · 시험 678개 · 실패 0 · 건너뜀 1 · 6분 55초 · 변이(생성 assets 줄 삭제) → 정책 시험 빨강 · 첫 실행에서 빌드 스크립트 컴파일 오류를 고침)** |
-| 4 | 글꼴 가지: 에뮬레이터 비교판 ㉠ 문장만 ㉡ 문장+메모+앱 이름 ㉢ 앱 전체 × 1.0 · 1.5배 · 폭 360dp → 레포 밖 캡처 폴더 | 어림 30 ~ 40분 | ⚠ 에뮬레이터(어림 2 ~ 3GB) · gradle과 겹치지 않게 · 열쇠 복사(사용자 손) 뒤 |
-| 5 | 테마 아이콘 띠 재캡처(에뮬레이터 재부팅 뒤) | 어림 10분 | ⚠ 에뮬레이터 · 4와 한 번에 · 열쇠 복사(사용자 손) 뒤 |
+| 4 | 글꼴 가지: 에뮬레이터 비교판 ㉠ 문장만 ㉡ 문장+메모+앱 이름 ㉢ 앱 전체 × 1.0 · 1.5배 · 폭 360dp → 레포 밖 캡처 폴더 | 어림 30 ~ 40분 | ⚠ 에뮬레이터(어림 2 ~ 3GB) · gradle과 겹치지 않게 · U0(열쇠 복사) 뒤 |
+| 5 | 테마 아이콘 띠 재캡처(에뮬레이터 재부팅 뒤) | 어림 10분 | ⚠ 에뮬레이터 · 4와 한 번에 · U0(열쇠 복사) 뒤 |
 | 5-1 | #136: `gradle :app:testDebugUnitTest --tests com.example.OcrNewPhotoResetTest` → 변이(`resetOcrState()`를 옛 두 줄로 되돌리면 새 시험 빨강) → 되돌림 | 어림 3 ~ 5분 | ⚠ gradle · **끝(12-05 밤 · 초록)** |
 | 5-2 | #134: `gradle :app:minifyReleaseR8CheckWithR8` 로그에 «릴리스 유지 검사(releaseR8Check)» 1줄 | 약 5분(실측 5분 12초) | ⚠ R8 · **끝(12-05 밤 · 초록)** |
 | 6 | W2 `gradle :app:assembleR8Debug` → APK 복사 · APK 안 글꼴 sha256 · 크기 | 약 8분(실측 8분 11초) | ⚠ R8 · **끝(main 판 · 6분 29초 · «릴리스 유지 검사(r8Debug): 23줄 모두» · 글꼴 sha256 · 크기 증가는 글꼴을 싣기로 정해지면 W1 뒤 판에서 다시 잰다)** |
