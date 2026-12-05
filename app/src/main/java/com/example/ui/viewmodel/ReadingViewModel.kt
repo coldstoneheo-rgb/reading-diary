@@ -41,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -1074,7 +1075,7 @@ class ReadingViewModel @JvmOverloads constructor(
 
     /**
      * 공용 파이프라인: 디코드 → 추출 → 상태 기록. 두 경로(온디바이스/정밀)가 상태·Job·추출기만 다르게 공유한다.
-     * - 크롭 비트맵은 취소돼도 반드시 회수(try/finally)
+     * - 크롭 비트맵은 정상으로 끝나면 회수(try/finally) · 취소되면 추출기가 아직 읽을 수 있어 GC에 맡긴다
      * - 결과는 자기 Job이 아직 현재 Job일 때만 기록(취소된 옛 작업이 새 작업의 상태를 덮어쓰지 않게)
      */
     private fun runOcrPipeline(
@@ -1120,7 +1121,9 @@ class ReadingViewModel @JvmOverloads constructor(
                 handedOff = true
             }
         } finally {
-            if (!handedOff) cropped.recycle() // 취소돼도 반드시 회수
+            // 취소됐으면 회수하지 않고 GC에 맡긴다: 추출기(ML Kit)는 취소돼도 자기 작업을 끝까지 돌며 이 비트맵을 계속 읽을 수 있다
+            // (MlKitTextExtractor의 대기는 취소되면 바로 풀린다). 정상으로 끝난 경우에만 바로 회수한다.
+            if (!handedOff && isActive) cropped.recycle()
         }
     }
 
