@@ -195,7 +195,7 @@ tasks.matching { it.name.startsWith("minify") && it.name.endsWith("WithR8") }.co
 afterEvaluate {
   val missing = listOf("minifyReleaseWithR8", "minifyReleaseR8CheckWithR8", "minifyR8DebugWithR8").filter { it !in tasks.names }
   if (missing.isNotEmpty()) {
-    throw GradleException("릴리스 유지 검사가 붙을 태스크가 없다: $missing — AGP 태스크 이름이 바뀌었는지 보고 위 tasks.matching 조건을 고친다")
+    throw GradleException("릴리스 유지 검사가 붙을 태스크가 없다: $missing — AGP 태스크 이름이 바뀌었는지(또는 buildTypes에서 그 빌드 타입이 빠졌는지) 보고 위 tasks.matching 조건 · 이 목록을 고친다")
   }
 }
 
