@@ -366,7 +366,7 @@ class ReadingViewModelPrecisePendingTest {
 
   @Test
   fun changingThePhoto_leavesTheCardAlone() = runTest(dispatcher) {
-    // LC 재게이트 차단 2: 화면의 clearShownPhoto는 VM에서 이 둘만 부른다(아래 소스 고정) — 어느 쪽도 칸을 건드리지 않는다
+    // LC 재게이트 차단 2: 화면의 clearShownPhoto는 VM에서 resetOcrState만 부른다(아래 소스 고정 · 앞 두 줄은 예전 경로) — 어느 쪽도 칸을 건드리지 않는다
     val vm = viewModel()
     vm.enterPreciseScope(7, null, "form-A")
     vm.analyze()
