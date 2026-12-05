@@ -1,7 +1,8 @@
 # 12-10 서명 날 — 누를 것 (문장서랍 · 1쪽)
 
-작성 2026-12-05 · 기준 origin/main `b3898e0`. 날짜 어림: 비공개 테스트 12명 × 14일 조건이 12-04 콘솔에서 «8일» → 12-10에 찬다.
-그날 올릴 판 = 그때의 main(새 아이콘 #132 · 릴리스 유지 검사 #127 · 모델 이름 #133 + 머지되면 #134 · #136(인식 중 사진 바꾸기) · 글꼴).
+작성 2026-12-05 · 고침 12-05 밤(#134 · #136 · #137 머지 뒤). 날짜 어림: 비공개 테스트 12명 × 14일 조건이 12-04 콘솔에서 «8일» → 12-10에 찬다.
+**서명 대상 SHA(지금)**: main `4c2a2fe` = 새 아이콘 #132 · 릴리스 유지 검사 #127 · 모델 이름 #133 · 검사 태스크 확인 #134 · 인식 중 사진 바꾸기 #136 · 취소 때 비트맵 #137 (그 위에서 전체 시험 674개 · 실패 0 · 건너뜀 1).
+그날 올릴 판 = 이 main + W1 버전 올리기(· 글꼴이면 글꼴 PR). 그 둘이 머지되면 서명 대상은 그 main으로 바뀌고, 워커가 새 SHA를 이 줄과 LC에 적는다 — U4 `--check`가 찍는 «빌드 커밋: …»이 그 SHA와 같아야 한다.
 사용자는 **§1의 줄만** 한다. 나머지(§2 · §4)는 워커가 미리 끝내 둔다.
 
 ## 1. 사용자가 하는 줄
@@ -20,7 +21,7 @@
 
 | # | 할 것 | 언제 |
 |---|---|---|
-| W0 | 판에 실을 PR 머지(#134 · #136 · 글꼴이면 글꼴 PR) — 각자 LC PASS + §4 실행 초록 뒤 | W1 전 · 12-09까지 |
+| W0 | 판에 실을 PR 머지 — #134 · #136 · #137 **끝(12-05 밤 · main `4c2a2fe`)** · 남은 것: 글꼴이면 글꼴 PR(LC PASS + §4-3 실행 초록 뒤) | W1 전 · 12-09까지 |
 | W1 | 버전 올리기 PR(versionCode 4→5 · versionName 1.3→1.4 제안) · 앱 안 변경 이력 줄 · 출시 노트 초안 → critic · LC 게이트 · 머지 | 글꼴 여부(U2) 정해진 뒤 · 12-09까지 |
 | W2 | `gradle :app:assembleR8Debug` → APK를 드라이브 apk 폴더에 복사 | K-FACE 뒤 첫 묶음 |
 | W3 | 글꼴 비교판 캡처(§4) | K-FACE 뒤 |
@@ -43,13 +44,13 @@
 
 | 순 | 명령 | 걸리는 시간(괄호 = 레포 실측 · 나머지 어림) | 메모 |
 |---|---|---|---|
-| 1 | #134: `gradle :app:testDebugUnitTest --tests com.example.R8RulesPolicyTest` → `gradle :app:help` 종료 0 → 변이(태스크 이름 하나 바꿔 «붙을 태스크가 없다»로 멈추는지) → 되돌림 | 어림 3 ~ 5분 | ⚠ gradle 데몬 |
-| 2 | #134: `gradle :app:minifyR8DebugWithR8` 로그에 «릴리스 유지 검사(r8Debug)» 1줄 | 약 5 ~ 9분(실측 4분 39초 ~ 8분 41초) | ⚠ R8 |
+| 1 | #134: `gradle :app:testDebugUnitTest --tests com.example.R8RulesPolicyTest` → `gradle :app:help` 종료 0 → 변이(태스크 이름 하나 바꿔 «붙을 태스크가 없다»로 멈추는지) → 되돌림 | 어림 3 ~ 5분 | ⚠ gradle 데몬 · **끝(12-05 밤 · 초록)** |
+| 2 | #134: `gradle :app:minifyR8DebugWithR8` 로그에 «릴리스 유지 검사(r8Debug)» 1줄 | 약 5 ~ 9분(실측 4분 39초 ~ 8분 41초) | ⚠ R8 · **끝(12-05 밤 · 초록)** |
 | 3 | 글꼴 가지: `gradle :app:testDebugUnitTest --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx2g"` 전체 → 변이(글꼴 배선 되돌리면 빨강) | 어림 10 ~ 15분(실측 7분 45초는 시험 417개 때 · 11분 49초는 R8 포함 · 지금 시험 수가 더 많다) | ⚠ 가장 무거움 · 다른 창 gradle 0 확인 뒤 |
 | 4 | 글꼴 가지: 에뮬레이터 비교판 ㉠ 문장만 ㉡ 문장+메모+앱 이름 ㉢ 앱 전체 × 1.0 · 1.5배 · 폭 360dp → 레포 밖 캡처 폴더 | 어림 30 ~ 40분 | ⚠ 에뮬레이터(어림 2 ~ 3GB) · gradle과 겹치지 않게 |
 | 5 | 테마 아이콘 띠 재캡처(에뮬레이터 재부팅 뒤) | 어림 10분 | ⚠ 에뮬레이터 · 4와 한 번에 |
-| 5-1 | #136: `gradle :app:testDebugUnitTest --tests com.example.OcrNewPhotoResetTest` → 변이(`resetOcrState()`를 옛 두 줄로 되돌리면 새 시험 빨강) → 되돌림 | 어림 3 ~ 5분 | ⚠ gradle |
-| 5-2 | #134: `gradle :app:minifyReleaseR8CheckWithR8` 로그에 «릴리스 유지 검사(releaseR8Check)» 1줄(이 이름은 돈 기록이 아직 없다) | 어림 5 ~ 9분 | ⚠ R8 |
+| 5-1 | #136: `gradle :app:testDebugUnitTest --tests com.example.OcrNewPhotoResetTest` → 변이(`resetOcrState()`를 옛 두 줄로 되돌리면 새 시험 빨강) → 되돌림 | 어림 3 ~ 5분 | ⚠ gradle · **끝(12-05 밤 · 초록)** |
+| 5-2 | #134: `gradle :app:minifyReleaseR8CheckWithR8` 로그에 «릴리스 유지 검사(releaseR8Check)» 1줄(이 이름은 돈 기록이 아직 없다) | 어림 5 ~ 9분 | ⚠ R8 · **끝(12-05 밤 · 초록)** |
 | 6 | W2 `gradle :app:assembleR8Debug` → APK 복사 · APK 안 글꼴 sha256 · 크기 | 약 8분(실측 8분 11초) | ⚠ R8 |
 
 ## 5. 막힐 때
