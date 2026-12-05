@@ -3,6 +3,12 @@
 발주: `life-coordinator/handoffs/TASK-2026-1204-rd-kyobo-handwriting-font.md` (LC `life-coordinator-d2`, 2026-12-04)
 가지: `feat/kyobo-handwriting-font` (origin/main a14e88b에서 땀)
 
+## 0-0. 12-05 낮 (LC `life-coordinator-e9` 발주 · 무거운 실행 0 구간)
+
+- [x] origin/main b3898e0(#133) 합침 — 충돌 0.
+- [x] 섞여 있던 «검사 붙을 태스크 없으면 실패» 줄(`build.gradle.kts` afterEvaluate · `KyoboFontPolicyTest.releaseKeepCheckFailsWhenItsTaskIsMissing`)을 이 가지에서 뺌 → 따로 PR #134(1 PR = 1 의도).
+- [ ] K-FACE 뒤: 컴파일 · 단위 시험 · 변이 · 비교판 · APK 안 sha256 · 크기(순서표 = `docs/SIGNING-DAY-2026-1210.md` §3).
+
 ## 0. 이 창 체크리스트 (LC 12-04 19:3x 메시지 몫 — 오늘 밤)
 
 - [x] 1. 첫 [INFO] (19:31 보냄)

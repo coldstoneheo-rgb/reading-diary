@@ -189,14 +189,6 @@ tasks.matching { it.name.startsWith("minify") && it.name.endsWith("WithR8") }.co
   }
 }
 
-// 검사 붙은 태스크 0이면 실패(LC 관찰 12-04): 위 검사는 태스크 이름으로 붙는다. AGP가 이름을 바꾸면 검사가 조용히 빠지므로
-// 출시 축소 태스크가 그 이름으로 있는지 설정 단계에서 확인한다.
-afterEvaluate {
-  if ("minifyReleaseWithR8" !in tasks.names) {
-    throw GradleException("릴리스 유지 검사가 붙을 태스크 minifyReleaseWithR8이 없다 — AGP 태스크 이름이 바뀌었는지 보고 위 tasks.matching 조건을 고친다")
-  }
-}
-
 // 교보 손글씨 2020 박도연(TASK-2026-1204): 사용 조건이 «수정 및 변경(디지털 포맷 변경), 개작, 개명, 재배포»를 금한다.
 // 공개 레포에 파일을 올리면 재배포이므로 파일은 레포 밖에 두고(.gitignore *.otf), 빌드 때 생성 assets로 바이트 · 이름 그대로 복사한다.
 // res/font는 소문자 파일명을 강요해 «개명»이 되므로 쓰지 않는다 → 앱은 assets/fonts/의 파일을 Font(path, assetManager)로 읽는다.

@@ -45,11 +45,6 @@ class KyoboFontPolicyTest {
   }
 
   @Test
-  fun releaseKeepCheckFailsWhenItsTaskIsMissing() {
-    assertTrue(gradle.readText().contains("if (\"minifyReleaseWithR8\" !in tasks.names)"))
-  }
-
-  @Test
   fun pickAssetChoosesAFontFileOrNothing() {
     assertNull(HandwritingFont.pickAsset(null))
     assertNull(HandwritingFont.pickAsset(arrayOf()))
