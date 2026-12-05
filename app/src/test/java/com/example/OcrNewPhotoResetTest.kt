@@ -42,7 +42,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** 새 사진을 고르면 앞 사진의 반전·자르기 틀(·회전)이 이어지지 않고 기본값(틀 = 사진 전체)으로 돌아간다. */
+/** 새 사진을 고르면 앞 사진의 반전·자르기 틀(·회전)이 이어지지 않고 기본값(틀 = 사진 전체)으로 돌아가며, 읽던 앞 사진의 인식은 버려진다. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class OcrNewPhotoResetTest {
