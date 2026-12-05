@@ -173,8 +173,9 @@ fun OcrDiaryScreen(
     var cameraStartedAt by rememberSaveable(key = "$formKey/cameraStartedAt") { mutableStateOf(0L) }
 
     fun clearShownPhoto() {
-        viewModel.clearUnderlinePreselect() // 앞 사진의 미리 선택 칩이 새 사진 · 빈 화면에 남지 않게
-        viewModel.clearOcrError() // 앞 사진의 실패 안내가 새 사진 아래에 남지 않게
+        // 앞 사진의 진행 중 인식을 버리고(뒤늦게 끝나도 글 · 밑줄 칩이 새 사진 · 빈 화면에 들어오지 않게) 실패 안내 · 미리 선택 칩도 비운다.
+        // 정밀 분석(preciseJob)은 건드리지 않는다 — 그 결과는 사용자가 «이 결과로 바꾸기»를 눌러야 들어간다.
+        viewModel.resetOcrState()
         ocrFullText = "" // 앞 사진의 «원문 전체»가 새 사진 · 빈 화면에 남지 않게(편집창 글은 전처럼 남는다)
         showOcrFullText = false
         activeImageUrl = null
