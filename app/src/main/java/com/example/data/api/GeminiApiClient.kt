@@ -36,9 +36,28 @@ import java.util.concurrent.TimeUnit
  */
 object GeminiApiClient {
     private const val TAG = "LocalOcrAnalyzer"
-    // ADR-001:82 — 2026-09 GA 확인. 프로덕션 승급 전 재확인
-    private const val MODEL = "gemini-3.5-flash"
+    // 모델 이름은 이 한 곳뿐이다. Google 목록의 Stable 모델을 직접 적는다(2026-12-04 확인 · docs/adr/ADR-001 «모델 고르기 2026-12-04»).
+    // 옛 이름은 Google AI Studio 목록에서 빠졌고(내린 날은 문서에 없음) Google이 요청을 다른 모델로 자동으로 넘기고 있었다 — 그 연결에 기대지 않는다.
+    internal const val MODEL = "gemini-3.6-flash"
+    // 답하기 전에 따져 보는 양(생각 토큰은 출력 값으로 청구). generateContent의 generationConfig.thinkingConfig.thinkingLevel
+    // MEDIUM = 이 모델의 기본값(«On (medium)»)을 글자로 못박음 — 오늘 사용자 폰에서 도는 동작 그대로, 모델 기본값이 바뀌어도 따라가지 않는다.
+    // 값을 줄이려면 이 한 줄을 "MINIMAL"(가장 적은 값 «Little to no thinking.» · 끄는 값은 문서에 없음)로 — 품질 측정 뒤에만(REPORT §4).
+    internal const val THINKING_LEVEL = "MEDIUM"
     private const val ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
+
+    /** 요청 본문. 순수 함수 — 모델 · 생각 설정이 실리는지 JVM 시험으로 고정(GeminiRequestTest). */
+    internal fun requestJson(prompt: String, base64Image: String): JSONObject {
+        val content = JSONObject().apply {
+            put("parts", JSONArray().apply {
+                put(JSONObject().put("text", prompt))
+                put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", base64Image)))
+            })
+        }
+        return JSONObject().apply {
+            put("contents", JSONArray().put(content))
+            put("generationConfig", JSONObject().put("thinkingConfig", JSONObject().put("thinkingLevel", THINKING_LEVEL)))
+        }
+    }
 
     /**
      * Extracts text from a captured/selected page image with the user's registered Gemini key.
@@ -69,38 +88,13 @@ object GeminiApiClient {
                 bitmap.compress(Bitmap.CompressFormat.JPEG, 85, outputStream)
                 val base64Image = Base64.encodeToString(outputStream.toByteArray(), Base64.NO_WRAP)
 
-                // Build request JSON with native org.json primitives
-                val inlineData = JSONObject().apply {
-                    put("mimeType", "image/jpeg")
-                    put("data", base64Image)
-                }
-
                 // Highly precise system prompt optimized for book page fragment extracts
                 val prompt = "이 이미지에서 형광펜으로 칠해져 있거나 연필/볼펜/색연필 등으로 밑줄이 그어져 조각으로 자른 한국어 도서 본문 구절(문장)을 찾아 한글 텍스트로 보정 복원하여 정확히 추출해 주세요. 다른 분석 설명, 추상적인 뜻풀이, 제목, 작가 등 사족은 일절 없이, 오직 이미지에서 직접 형광펜/필기구 밑줄 표시가 장식된 책 본문 글씨(문장)만 그대로 완벽하게 텍스트로 똑같이 출력하여 응답하십시오."
 
-                val partText = JSONObject().apply {
-                    put("text", prompt)
-                }
-
-                val partImage = JSONObject().apply {
-                    put("inlineData", inlineData)
-                }
-
-                val content = JSONObject().apply {
-                    put("parts", JSONArray().apply {
-                        put(partText)
-                        put(partImage)
-                    })
-                }
-
-                val requestJson = JSONObject().apply {
-                    put("contents", JSONArray().apply {
-                        put(content)
-                    })
-                }
+                val requestBodyJson = requestJson(prompt, base64Image)
 
                 val mediaType = "application/json; charset=utf-8".toMediaTypeOrNull()
-                val body = requestJson.toString().toRequestBody(mediaType)
+                val body = requestBodyJson.toString().toRequestBody(mediaType)
 
                 // 키는 URL 쿼리가 아니라 헤더로 보낸다(로그·프록시에 URL이 남아도 키가 새지 않도록)
                 val request = Request.Builder()
