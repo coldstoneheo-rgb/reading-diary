@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import androidx.compose.ui.unit.sp
 import java.io.File
 
 /**
@@ -50,8 +51,11 @@ class KyoboFontPolicyTest {
     assertNull(HandwritingFont.pickAsset(null))
     assertNull(HandwritingFont.pickAsset(arrayOf()))
     assertNull(HandwritingFont.pickAsset(arrayOf("readme.txt")))
-    assertEquals("fonts/KyoboHandwriting2020pdy.otf", HandwritingFont.pickAsset(arrayOf("x.txt", "KyoboHandwriting2020pdy.otf")))
-    assertEquals("fonts/A.TTF", HandwritingFont.pickAsset(arrayOf("b.otf", "A.TTF")))
+    assertEquals("fonts/KyoboHandwriting2020pdy.otf", HandwritingFont.pickAsset(arrayOf("A.otf", "x.txt", "KyoboHandwriting2020pdy.otf")))
+    assertNull("다른 글꼴은 손글씨 자리에 쓰지 않는다", HandwritingFont.pickAsset(arrayOf("b.otf", "A.TTF")))
+    assertNull("개명된 사본은 쓰지 않는다", HandwritingFont.pickAsset(arrayOf("kyobohandwriting2020pdy.otf")))
+    val gradleName = Regex("val kyoboFontName = \"([^\"]+)\"").find(gradle.readText())?.groupValues?.get(1)
+    assertEquals("앱과 빌드의 파일 이름이 다르다", HandwritingFont.FILE_NAME, gradleName)
   }
 
   @Test
@@ -74,6 +78,22 @@ class KyoboFontPolicyTest {
     assertEquals(hw, s.fontFamily)
     assertEquals(androidx.compose.ui.text.font.FontStyle.Normal, s.fontStyle)
     assertEquals(androidx.compose.ui.text.font.FontWeight.Normal, s.fontWeight)
+    val sized = androidx.compose.ui.text.TextStyle(fontSize = 20.sp, lineHeight = 30.sp).inHandwriting(hw)
+    assertEquals("손글씨 자리 크기 보정", 20f * HandwritingFont.SIZE_BOOST, sized.fontSize.value, 0.001f)
+    assertEquals("줄 높이도 같이", 30f * HandwritingFont.SIZE_BOOST, sized.lineHeight.value, 0.001f)
+  }
+
+  /** 글꼴을 읽는 동안 앱 이름을 기기 글꼴로 그리지 않는다(조건 9 · 깜빡임 0). 준비되면 손글씨로 나타난다. */
+  @Test
+  fun titleIsNotDrawnInTheDeviceFontWhileTheFontLoads() {
+    assertTrue(HandwritingFont.hideWhilePending(pending = true, slotUsesHandwriting = true))
+    assertTrue("준비 끝", !HandwritingFont.hideWhilePending(pending = false, slotUsesHandwriting = true))
+    assertTrue("기기 글꼴 자리는 비우지 않는다", !HandwritingFont.hideWhilePending(pending = true, slotUsesHandwriting = false))
+    val dash = File("src/main/java/com/example/ui/screens/DashboardScreen.kt").readText()
+    assertEquals("앱 이름이 읽는 동안 비워지지 않는다", 1, dash.split("modifier = Modifier.hideWhileNoteFontLoads()").size - 1)
+    val main = File("src/main/java/com/example/MainActivity.kt").readText()
+    assertTrue("읽는 중 상태를 화면 트리에 내려 주지 않는다", "LocalHandwritingPending provides pending" in main)
+    assertTrue("상한 뒤 비움을 풀지 않는다", "delay(HandwritingFont.PENDING_CAP_MS)" in main)
   }
 
   /** 손글씨가 붙는 자리(비교판 ㉡ = 문장 + 내 메모 + 앱 이름). 배선을 지우면 빨강. */
@@ -88,7 +108,11 @@ class KyoboFontPolicyTest {
     assertEquals("문장 찾기 문장(펼친 것 · 접힌 발췌)", 2, count("PhraseRecallScreen.kt", ".inHandwriting(quoteFont())"))
     assertEquals("문장 찾기 메모", 1, count("PhraseRecallScreen.kt", ".inHandwriting(noteFont())"))
     assertEquals("앱 이름", 1, count("DashboardScreen.kt", ".inHandwriting(noteFont())"))
+    assertEquals("기억 서랍 «책 사이의 연결» 원문 · 메모", 1, count("KnowledgeDrawerScreen.kt", ".inHandwriting(if (q.source == QuoteSource.TEXT) quoteFont() else noteFont())"))
     val main = File("src/main/java/com/example/MainActivity.kt").readText()
-    assertTrue("글꼴을 화면 트리에 내려 주지 않는다", "CompositionLocalProvider(LocalHandwritingFont provides handwriting)" in main)
+    assertTrue("글꼴을 화면 트리에 내려 주지 않는다", "CompositionLocalProvider(LocalHandwritingFont provides handwriting" in main)
+    // 글꼴 읽기를 부르지 않으면 글꼴이 영영 null(손글씨 0)인데 위 줄만으로는 초록이다(critic 12-06).
+    val onCreate = main.substringAfter("override fun onCreate").substringBefore("setContent {")
+    assertTrue("onCreate에서 글꼴을 읽지 않는다", "loadHandwritingFont()" in onCreate)
   }
 }

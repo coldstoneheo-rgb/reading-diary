@@ -214,6 +214,7 @@ val kyoboFontFile: File = run {
 abstract class CopyKyoboFont : DefaultTask() {
   @get:Internal abstract val fontPath: Property<String>
   @get:Input abstract val expectedSha256: Property<String>
+  @get:Input abstract val expectedName: Property<String>
   @get:Input abstract val required: Property<Boolean>
   @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
@@ -229,6 +230,12 @@ abstract class CopyKyoboFont : DefaultTask() {
     val src = File(fontPath.get())
     val how = "교보문고 store.kyobobook.co.kr/handwriting/font → «2020 박도연» 탭 → «OTF 맥용»으로 받은 파일을 " +
       "이름 · 바이트 그대로 ${src.path}에 둔다(다른 자리면 local.properties에 kyobo.font.path=<경로>). 레포에는 넣지 않는다(재배포 금지)."
+    if (src.isFile && src.name != expectedName.get()) {
+      val msg = "교보 글꼴 파일 이름이 공식 배포 이름(${expectedName.get()})과 다르다(${src.name}) — 개명한 사본은 쓰지 않는다.\n$how"
+      if (required.get()) throw GradleException(msg)
+      logger.warn(msg)
+      return
+    }
     if (!src.isFile) {
       if (required.get()) throw GradleException("교보 글꼴 파일이 없다: ${src.path}\n$how")
       logger.warn("교보 글꼴 파일 없음(${src.path}) — 이 빌드는 기기 글꼴로 간다. $how")
@@ -251,6 +258,7 @@ androidComponents {
     val copy = tasks.register<CopyKyoboFont>("copy${cap}KyoboFont") {
       fontPath.set(kyoboFontFile.path)
       expectedSha256.set(kyoboFontSha256)
+      expectedName.set(kyoboFontName)
       required.set(variant.buildType == "release")
       outputDir.set(layout.buildDirectory.dir("generated/kyoboFont/${variant.name}"))
     }

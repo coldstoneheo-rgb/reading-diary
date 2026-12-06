@@ -5,6 +5,9 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontStyle
@@ -21,18 +24,33 @@ import androidx.compose.ui.text.font.FontWeight
 /** 손글씨 글꼴. null = 파일 없는 빌드이거나 아직 못 읽음 → 기기 글꼴. 문장을 읽는 자리만 이것을 쓴다(자리는 비교판으로 정함). */
 val LocalHandwritingFont = staticCompositionLocalOf<FontFamily?> { null }
 
+/**
+ * 글꼴을 아직 읽는 중인가(켠 직후 · 상한 [HandwritingFont.PENDING_CAP_MS]까지). 이 동안 손글씨 자리는 기기 글꼴로 그리지 않고
+ * 자리만 지킨 채 비워 둔다 → 준비되면 손글씨로 «나타난다»(기기 글꼴 → 손글씨로 «바뀌는» 프레임 0). 기본 false(시험 · 미리보기).
+ */
+val LocalHandwritingPending = staticCompositionLocalOf { false }
+
 object HandwritingFont {
   const val ASSET_DIR = "fonts"
 
-  /** 첫 프레임을 글꼴 읽기에 맞춰 늦추는 상한. 넘으면 기기 글꼴로 먼저 그리고 다 읽으면 바꾼다. */
-  const val FIRST_FRAME_WAIT_MS = 400L
+  /** 손글씨 자리를 비워 두는 상한(에뮬레이터 실측 읽기 1.3 ~ 2.9초). 넘으면 기기 글꼴로 먼저 보이고 다 읽으면 바뀐다. */
+  const val PENDING_CAP_MS = 3_000L
 
-  /** assets/fonts/ 목록에서 글꼴 파일 하나를 고른다(이름 순 첫 .otf/.ttf). 없으면 null. 순수 함수 — JVM 시험. */
+  /** 같은 sp에서 손글씨가 기기 글꼴보다 작고 가늘게 읽혀(비교판 1.0배) 손글씨 자리만 키우는 배율. 줄 높이도 같이. */
+  const val SIZE_BOOST = 1.15f
+
+  /** 손글씨 자리를 비워 둘지. 순수 함수 — JVM 시험. */
+  fun hideWhilePending(pending: Boolean, slotUsesHandwriting: Boolean): Boolean = pending && slotUsesHandwriting
+
+  /** 공식 배포 파일 이름(개명 금지 · app/build.gradle.kts kyoboFontName과 같다). */
+  const val FILE_NAME = "KyoboHandwriting2020pdy.otf"
+
+  /**
+   * assets/fonts/ 목록에서 교보 파일을 이름이 정확히 같을 때만 고른다. 다른 글꼴이 assets/fonts에 들어와도 손글씨 자리에
+   * 쓰지 않는다. 없으면 null. 순수 함수 — JVM 시험.
+   */
   fun pickAsset(names: Array<String>?): String? =
-    names
-      ?.filter { it.endsWith(".otf", ignoreCase = true) || it.endsWith(".ttf", ignoreCase = true) }
-      ?.minOrNull()
-      ?.let { "$ASSET_DIR/$it" }
+    names?.firstOrNull { it == FILE_NAME }?.let { "$ASSET_DIR/$it" }
 
   fun family(assets: AssetManager): FontFamily? =
     pickAsset(assets.list(ASSET_DIR))?.let { FontFamily(Font(it, assets, FontWeight.Normal)) }
@@ -58,9 +76,18 @@ fun quoteFont(): FontFamily? = LocalHandwritingFont.current
 @ReadOnlyComposable
 fun noteFont(): FontFamily? = LocalHandwritingFont.current?.takeIf { HandwritingFont.scope != HandwritingFont.Scope.QUOTE }
 
-/** 손글씨가 있으면 그 글꼴 · 보통 모양(합성 기울임 · 굵기 없이)으로 바꾼 스타일. 없으면 그대로. */
+/** 손글씨가 있으면 그 글꼴 · 보통 모양(합성 기울임 · 굵기 없이) · [HandwritingFont.SIZE_BOOST] 크기로 바꾼 스타일. 없으면 그대로. */
 fun TextStyle.inHandwriting(family: FontFamily?): TextStyle =
-  if (family == null) this else copy(fontFamily = family, fontStyle = FontStyle.Normal, fontWeight = FontWeight.Normal)
+  if (family == null) this else copy(
+    fontFamily = family, fontStyle = FontStyle.Normal, fontWeight = FontWeight.Normal,
+    fontSize = if (fontSize.isSpecified) fontSize * HandwritingFont.SIZE_BOOST else fontSize,
+    lineHeight = if (lineHeight.isSpecified) lineHeight * HandwritingFont.SIZE_BOOST else lineHeight,
+  )
+
+/** 메모 · 앱 이름 자리: 글꼴을 읽는 동안 기기 글꼴로 그리지 않고 자리만 지킨다(투명). 범위가 QUOTE면 이 자리는 기기 글꼴이라 그대로. */
+@Composable
+fun Modifier.hideWhileNoteFontLoads(): Modifier =
+  if (HandwritingFont.hideWhilePending(LocalHandwritingPending.current, HandwritingFont.scope != HandwritingFont.Scope.QUOTE)) alpha(0f) else this
 
 /** ALL 범위: Typography의 모든 스타일을 손글씨로. */
 fun Typography.inHandwriting(family: FontFamily): Typography = copy(

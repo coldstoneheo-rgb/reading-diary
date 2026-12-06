@@ -112,3 +112,15 @@ APK 안 글꼴 sha256 = `d15c23b18c2c7daf9d7c52f30eec7e6042389e15116a2db6cc3ae18
 - `KyoboFontPolicyTest`: 레포 안 글꼴 파일 0 · .gitignore · 배선 4줄 · pickAsset.
 - 남은 것: 넣는 자리(비교판 뒤) · 메인 스레드 밖 preload · 변이(배선 되돌리면 빨강) · APK 안 파일 sha256 대조 · 설치 크기 · R8 release assets 확인.
 - 첫 화면 설계(내일 구현): 앱에 스플래시 라이브러리가 없다(`MainActivity.kt:64` onCreate → `:74` setContent). 의존성을 더하지 않고 onCreate에서 `Dispatchers.IO`로 `HandwritingFont.family(assets)` + `createFontFamilyResolver(this).preload(…)` → 끝날 때까지 `decorView`의 `OnPreDrawListener`가 false(상한 400ms, 넘으면 기기 글꼴로 그리고 글꼴은 다음 화면부터) — 첫 프레임 전에 글꼴이 정해져 바뀜이 보이지 않게. 에뮬레이터 화면 기록으로 확인.
+
+## 5. LC 1차 게이트(조건부) 뒤 — A ~ F (12-06 21:xx)
+
+- **A 닫음** — REPORT의 글꼴 자리 줄(계정 이름이 든 경로)을 `~/.reading-diary-fonts/`로, 사진 폴더 경로를 «사진 폴더(레포 밖)»로 바꿈(6480e14) · PR 본문도. 계정 경로는 399a1da(12-04)부터 이 가지 원격 이력에 있다 — 이력은 고치지 않음(강제 푸시 0). main의 같은 꼴 2파일은 따로 #141.
+- **B 닫음** — 빠진 자리 2곳을 넣음(722953d): 문장 찾기의 접힌 발췌(`PhraseRecallScreen` «…» 3줄 · 찾은 말 강조 굵게 + 배경은 표시용으로 유지) · 기억 서랍 찾기 결과의 발췌(`KnowledgeDrawerScreen` `record.excerpt`). 시험 개수 고정(문장 찾기 문장 2 · 기억 서랍 문장 2).
+  - 남긴 자리(기기 글꼴): 기록 고치기 화면의 입력 칸 · 밑줄 고르기 미리보기(`UnderlinePreselectPanel`) — 입력 · 조작 글자. «글로 공유하기»(`OcrDiaryScreen` ACTION_SEND)는 일반 글만 나가 글꼴이 실리지 않는다 · 마크다운 내보내기(`MarkdownExport`)도 글자 파일이라 글꼴 없음.
+- **C 닫음** — 범위 스위치 권고: LC 안에 동의 — 12-08 사용자 결정 뒤 고른 범위만 남기고 `KYOBO_SCOPE` · `Scope` · `Typography.inHandwriting`(ALL 길)을 걷는 커밋을 머지 전에 넣는다. `HandwritingFont.kt` 머리 주석을 «손글씨 자리는 굵기 · 기울임 Normal 고정(예외: 찾은 말 강조)»으로 맞춤.
+- **D**
+  - 전체 단위 시험: `gradle :app:testDebugUnitTest` → tests 681 · failures 0 · errors 0 · skipped 1(앞 678 + 새 3 · 지운 시험 0) — B 고친 뒤 다시 돌려 같은 값.
+  - 변이 2건 빨강: ① `BookDetailScreen` 문장 배선 `.inHandwriting(quoteFont())` 뺌 → «상세 문장 카드: 문장 · 메모 expected:<1> but was:<0>» ② `LocalHandwritingFont provides null` → «글꼴을 화면 트리에 내려 주지 않는다». 되돌린 뒤 `git status` 깨끗 · 정책 시험 7 · 실패 0.
+  - R8 release assets · AAB 크기: **못 함** — `bash scripts/measure-r8.sh`(서명 없는 `bundleReleaseR8Check`) 실행 줄이 자동 권한 분류기에 거부됨. 멈출 곳 (b)대로 다른 길로 돌아가지 않음. 사용자 손: `! bash scripts/measure-r8.sh` 뒤 `unzip -l app/build/outputs/bundle/releaseR8Check/app-releaseR8Check.aab | grep fonts/`.
+  - critic · `gh pr checks`: 아래.

@@ -799,7 +799,8 @@ private fun ConnectionCard(sharedWord: SharedWord, highlightBookId: Int? = null)
                     // 단어가 실제로 들어 있는 원문. 메모·태그에서 나온 단어는 메모를 보여 근거가 비지 않게 한다(ADR-003 Q2).
                     Text(
                         text = if (q.source == QuoteSource.TEXT) q.text else "메모 · ${q.text}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = if (q.source == QuoteSource.TEXT) FontStyle.Italic else FontStyle.Normal),
+                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = if (q.source == QuoteSource.TEXT) FontStyle.Italic else FontStyle.Normal)
+                            .inHandwriting(if (q.source == QuoteSource.TEXT) quoteFont() else noteFont()),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                         maxLines = if (expanded) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis,

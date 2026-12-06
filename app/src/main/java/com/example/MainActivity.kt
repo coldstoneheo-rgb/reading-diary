@@ -3,8 +3,6 @@ package com.example
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.View
-import android.view.ViewTreeObserver
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -48,6 +46,7 @@ import com.example.ui.screens.KnowledgeDrawerScreen
 import com.example.ui.screens.PhraseRecallScreen
 import com.example.ui.theme.HandwritingFont
 import com.example.ui.theme.LocalHandwritingFont
+import com.example.ui.theme.LocalHandwritingPending
 import com.example.ui.theme.inHandwriting
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.isDarkAppTheme
@@ -57,6 +56,7 @@ import com.example.ui.viewmodel.AppUpdateViewModel
 import com.example.ui.viewmodel.ReadingViewModel
 import com.example.ui.viewmodel.Screen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -82,10 +82,11 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) viewModel.releaseCameraTempFiles(cacheDir)
         // 첫 프레임 전에 edge-to-edge를 켜고, 아이콘 밝기는 시스템 모드가 아니라 앱 테마를 따른다.
         applySystemBarStyle(viewModel.currentThemeId.value)
-        holdFirstFrameForHandwritingFont()
+        loadHandwritingFont()
         setContent {
             val currentThemeId by viewModel.currentThemeId.collectAsState()
             val handwriting by handwritingFont
+            val pending by handwritingPending
             // 설정에서 테마를 바꾸면 다시 켜지 않아도 상태 표시줄 · 내비게이션 바 아이콘이 따라온다.
             DisposableEffect(currentThemeId) {
                 applySystemBarStyle(currentThemeId)
@@ -97,7 +98,7 @@ class MainActivity : ComponentActivity() {
                 val typography = if (hw != null && HandwritingFont.scope == HandwritingFont.Scope.ALL)
                     MaterialTheme.typography.inHandwriting(hw) else MaterialTheme.typography
                 MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = typography) {
-                CompositionLocalProvider(LocalHandwritingFont provides handwriting) {
+                CompositionLocalProvider(LocalHandwritingFont provides handwriting, LocalHandwritingPending provides pending) {
                 MainAppEntry(
                     viewModel,
                     updateBand = if (updateState == UpdateBandState.Hidden) null else {
@@ -117,32 +118,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // 손글씨 글꼴(TASK-2026-1204): 파일 읽기 · 준비는 IO에서. 그동안 첫 프레임을 잡아 두어(상한 FIRST_FRAME_WAIT_MS)
-    // 켠 직후 기기 글꼴 → 손글씨로 바뀌는 것이 보이지 않게 한다. 파일 없는 빌드면 곧바로 null로 끝나 기다림 0.
+    // 손글씨 글꼴(TASK-2026-1204): 파일 읽기 · 준비는 IO에서(에뮬레이터 실측 1.3 ~ 2.9초). 첫 프레임은 잡지 않는다.
+    // 준비되는 동안 손글씨 자리는 비워 두었다가(HandwritingSlot) 준비되면 손글씨로 «나타난다» — 기기 글꼴 → 손글씨로 «바뀌는» 프레임 0.
+    // 파일 없는 빌드면 곧바로 끝나 기다림 0(기기 글꼴로 보임). 읽기가 PENDING_CAP_MS를 넘으면 기기 글꼴로 먼저 보인다.
     private val handwritingFont = mutableStateOf<FontFamily?>(null)
-    @Volatile private var handwritingSettled = false
+    private val handwritingPending = mutableStateOf(true)
 
-    private fun holdFirstFrameForHandwritingFont() {
+    private fun loadHandwritingFont() {
         val started = SystemClock.uptimeMillis()
         lifecycleScope.launch(Dispatchers.IO) {
             val family = runCatching {
                 HandwritingFont.family(assets)?.also { createFontFamilyResolver(this@MainActivity).preload(it) }
             }.getOrNull()
-            // 글꼴 읽기 + preload에 걸린 시간(첫 화면 상한 FIRST_FRAME_WAIT_MS와 견주는 측정용 · 기기 밖으로 나가지 않음)
+            // 글꼴 읽기 + preload에 걸린 시간(측정용 · 기기 밖으로 나가지 않음)
             android.util.Log.i("HandwritingFont", "ready=${family != null} ms=${SystemClock.uptimeMillis() - started}")
             withContext(Dispatchers.Main) {
                 handwritingFont.value = family
-                handwritingSettled = true
+                handwritingPending.value = false
             }
         }
-        val content = findViewById<View>(android.R.id.content)
-        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                val go = handwritingSettled || SystemClock.uptimeMillis() - started > HandwritingFont.FIRST_FRAME_WAIT_MS
-                if (go) content.viewTreeObserver.removeOnPreDrawListener(this)
-                return go
-            }
-        })
+        lifecycleScope.launch {
+            delay(HandwritingFont.PENDING_CAP_MS)
+            handwritingPending.value = false
+        }
     }
 
     override fun onResume() {

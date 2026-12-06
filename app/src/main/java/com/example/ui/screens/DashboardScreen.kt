@@ -1,8 +1,8 @@
 package com.example.ui.screens
 
 import com.example.ui.theme.inHandwriting
+import com.example.ui.theme.hideWhileNoteFontLoads
 import com.example.ui.theme.noteFont
-import com.example.ui.theme.quoteFont
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
@@ -73,7 +73,9 @@ fun DashboardScreen(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
-                            ).inHandwriting(noteFont())
+                            ).inHandwriting(noteFont()),
+                            // 글꼴을 읽는 동안 기기 글꼴로 먼저 그리지 않는다(자리만 지킴) → 준비되면 손글씨로 나타남
+                            modifier = Modifier.hideWhileNoteFontLoads()
                         )
                         Text(
                             text = currentBookcaseName,
