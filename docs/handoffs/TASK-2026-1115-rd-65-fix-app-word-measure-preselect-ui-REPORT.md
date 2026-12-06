@@ -28,8 +28,8 @@
 
 ```
 $ git worktree list
-C:/Users/colds/reading-diary                                     fe725bb [main]
-C:/Users/colds/reading-diary/.claude/worktrees/app-word-measure  57b7c35 [test/app-word-measure]
+<레포>                                     fe725bb [main]
+<레포>/.claude/worktrees/app-word-measure  57b7c35 [test/app-word-measure]
 $ git branch -a
 * main
 + test/app-word-measure
