@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # R8을 켠 릴리스 번들의 크기와 R8 통과를 잰다(서명 0 · `:app:bundleReleaseR8Check`만). 올릴 번들이 아니다.
 #
-#   bash C:/Users/colds/reading-diary/.claude/worktrees/r8-release/scripts/measure-r8.sh           # 재기
-#   bash C:/Users/colds/reading-diary/.claude/worktrees/r8-release/scripts/measure-r8.sh --check   # 빌드 없이 전제만 점검
-#   (#90 머지 뒤에는 C:/Users/colds/reading-diary/scripts/measure-r8.sh)
+#   bash scripts/measure-r8.sh           # 재기 (레포 루트에서)
+#   bash scripts/measure-r8.sh --check   # 빌드 없이 전제만 점검
+#   (워크트리에서는 <워크트리>/scripts/measure-r8.sh)
 #
 # - 작업 폴더는 이 스크립트가 든 레포(또는 워크트리)의 루트로 스스로 잡는다. 어디서 실행해도 된다.
 # - 비밀번호 · 키 파일을 쓰지 않는다. 셸의 KAKAO_REST_API_KEY는 이 실행 안에서만 지운다(번들에 셸 값이 박히지 않게).
