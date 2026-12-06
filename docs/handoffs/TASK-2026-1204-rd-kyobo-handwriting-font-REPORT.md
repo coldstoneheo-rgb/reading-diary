@@ -9,14 +9,14 @@
 - [x] 범위 스위치 `-Pkyobo.scope=quote|quote_note|all`(BuildConfig.KYOBO_SCOPE · 기본 quote_note) + 넣는 자리 배선 · 커밋 07f06e8
 - [x] APK 4벌(기준 = 글꼴 파일 없이 · ㉠ · ㉡ · ㉢) · APK 안 글꼴 sha256 = 원본 `d15c23b1…d5d0`
 - [x] 첫 캡처 보고 (20:0x)
-- [x] 1) 비교판 ㉠㉡㉢ × 1.0/1.5 + 기준 → `D:/사진/reading-diary/kyobo-font-20261205/`(board-fs1.0.png · board-fs1.5.png · shots/ 24장 · 레포 밖)
+- [x] 1) 비교판 ㉠㉡㉢ × 1.0/1.5 + 기준 → 사진 폴더(레포 밖) `kyobo-font-20261205/`(board-fs1.0.png · board-fs1.5.png · shots/ 24장 · 레포 밖)
 - [x] 2) 고른 판 = ㉡(§4)
 - [x] 3) 없는 글자 빈 네모 0(§4 · missing-glyphs-b-fs1.0.png)
 - [x] 4) 360dp · 1.5배 잘림 · 겹침 0 · 카드 수 전/후 같음(§4)
 - [ ] 5) 켠 직후 글꼴 바뀜 — **에뮬레이터에서 보임(실패)**(§4) · 열림
 - [~] 6) 설치 크기: APK 안 압축 합 +1,319,435 B(§4) · AAB 못 잼(열림)
 - [x] 7) draft PR · *.otf/*.ttf 0 명령(§4)
-- [ ] 8) [GATE?]
+- [x] 8) [GATE?] PR #140 head 08c2430 (20:5x)
 
 ## 4. 비교판 결과 (12-06 20:xx · 에뮬레이터 Pixel 8 API 36 · 창 없는 모드 · 소프트웨어 GPU)
 
@@ -101,7 +101,7 @@ APK 안 글꼴 sha256 = `d15c23b18c2c7daf9d7c52f30eec7e6042389e15116a2db6cc3ae18
 ## 2. 글꼴 파일 (12-04 20:18)
 
 - 받기: 사용자가 rd 창에 직접 «교보 글꼴 받아도 됨»(20:1x) → 공식 페이지 «2020 박도연» 탭 «OTF 맥용» · 로그인 · 결제 · 약관 0.
-- 파일: `KyoboHandwriting2020pdy.otf` · 4,917,112 B(LC 낮 기록과 같음) · sha256 `d15c23b18c2c7daf9d7c52f30eec7e6042389e15116a2db6cc3ae183794dd5d0` · 자리 `C:\Users\colds\.reading-diary-fonts\`(이름 · 바이트 그대로).
+- 파일: `KyoboHandwriting2020pdy.otf` · 4,917,112 B(LC 낮 기록과 같음) · sha256 `d15c23b18c2c7daf9d7c52f30eec7e6042389e15116a2db6cc3ae183794dd5d0` · 자리 `~/.reading-diary-fonts/`(이름 · 바이트 그대로).
 - 실수 1(기록): 첫 클릭 때 탭이 2025로 남아 «2025 이유빈» OTF가 함께 받아졌다 → 쓰지 않고 바로 지움. 중복 2020 사본도 지움.
 
 ## 3. 코드 (20:2x · 쓰기만, 컴파일 · 시험은 내일 [HEAVY?] 뒤)
