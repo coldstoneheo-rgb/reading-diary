@@ -137,3 +137,9 @@ APK 안 글꼴 sha256 = `d15c23b18c2c7daf9d7c52f30eec7e6042389e15116a2db6cc3ae18
 - **1 깊은 화면** — 문장 · 메모 자리는 비우지 않는다. 까닭: 책 상세는 읽으러 들어간 화면이라 최대 3초 빈 카드가 글꼴 바뀜보다 나쁘고, 첫 앱 프레임에서 글꼴 준비까지 에뮬레이터 1.7초 안에 책을 눌러 들어가는 경우만 해당한다. **앱 이름이 나타날 때 «전체 내역» 밀림**: 기록 f_343 → f_344에서 2px(360px 폭 · 약 2dp) 밀림 확인 → 비운 동안에도 손글씨 크기 · 줄 높이(`reserveNoteSlot`)로 자리를 잡게 고침 · 시험 고정(줄 높이 같음 + 배선 1곳). 다시 기록은 에뮬레이터를 띄우지 않아 안 함(M3 titleMedium 줄 높이 24sp가 지정돼 있어 줄 상자 높이 = 줄 높이 × 1.15로 같아짐).
 - **2 크기 서술** — 지금 있는 APK `unzip -v`: `assets/fonts/KyoboHandwriting2020pdy.otf` Length 4,917,112 · **Defl:N** · Size 1,319,435(73%). §4(압축 +1,319,435 B)가 사실, E 절 «무압축» 서술이 틀려 고침. 워커 안: 상한 1.5MB는 **내려받기 크기**(Play가 AAB에서 만든 APK · 압축된 크기)로 본다 — 사용자가 체감하는 것이 그것. 확정 수는 `measure-r8` 뒤 AAB 안 항목 압축 크기로.
 - **3 `Log.i`** — 수용: 사용자 폰 측정(머지 날 조건 ④)까지 두고, 범위 스위치 걷는 커밋에서 같이 뺀다. 로그는 `ready` · `ms`만이라 기기 밖으로 나가는 것 0.
+
+## 7. 사용자 결정 뒤 (12-06 22:xx)
+
+- 사용자 «넣는다 ㉡»(LC 경유 · 크기 보정 1.15배 포함 가정). 범위 스위치를 걷음: `-Pkyobo.scope` · `BuildConfig.KYOBO_SCOPE` · `HandwritingFont.Scope` · `Typography.inHandwriting`(ALL 길) · MainActivity의 테마 겹 · 범위 판단(`hideWhilePending`) 삭제 → 메모 · 앱 이름 자리는 늘 손글씨. 시험 `scopeSwitchIsGone`가 다시 들어오지 않게 고정. 측정 로그 `Log.i("HandwritingFont", …)`는 사용자 폰 확인(머지 날 조건 ④)까지 둔다.
+- **measure-r8(사용자 직접 지시 · 가지 00393d3)**: BUILD 성공 · missing_rules 없음 · AAB 7,387,830 B(상한 10,400,000 아래) · R8 release에 `base/assets/fonts/KyoboHandwriting2020pdy.otf` 남음(4,917,112 B · CRC a6c4d737 = APK 안과 같음 → 바이트 그대로) · AAB 안 압축 1,190,701 B = 글꼴로 늘어난 내려받기 크기 어림 **+1.19MB**(상한 1.5MB 안). main 기준 AAB 값은 안 잼 — 글꼴 항목 크기로 갈음.
+- #141 머지 05302a2(LC [GO] · 사용자 «141 머지»).

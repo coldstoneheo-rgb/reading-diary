@@ -24,9 +24,6 @@ android {
 
     val kakaoRestApiKeyEnv = System.getenv("KAKAO_REST_API_KEY") ?: ""
     buildConfigField("String", "ENV_KAKAO_REST_API_KEY", "\"$kakaoRestApiKeyEnv\"")
-    // 손글씨 글꼴 범위(비교판용 · HandwritingFont.Scope). 기본 = 고른 판.
-    val kyoboScope = (project.findProperty("kyobo.scope") as String?) ?: "quote_note"
-    buildConfigField("String", "KYOBO_SCOPE", "\"$kyoboScope\"")
   }
 
   signingConfigs {

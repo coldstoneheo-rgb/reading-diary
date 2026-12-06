@@ -47,7 +47,6 @@ import com.example.ui.screens.PhraseRecallScreen
 import com.example.ui.theme.HandwritingFont
 import com.example.ui.theme.LocalHandwritingFont
 import com.example.ui.theme.LocalHandwritingPending
-import com.example.ui.theme.inHandwriting
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.isDarkAppTheme
 import com.example.data.update.UpdateBandState
@@ -94,10 +93,6 @@ class MainActivity : ComponentActivity() {
             }
             val updateState by updateViewModel.controller.state.collectAsState()
             MyApplicationTheme(themeId = currentThemeId) {
-                val hw = handwriting
-                val typography = if (hw != null && HandwritingFont.scope == HandwritingFont.Scope.ALL)
-                    MaterialTheme.typography.inHandwriting(hw) else MaterialTheme.typography
-                MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = typography) {
                 CompositionLocalProvider(LocalHandwritingFont provides handwriting, LocalHandwritingPending provides pending) {
                 MainAppEntry(
                     viewModel,
@@ -112,7 +107,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 )
-                }
                 }
             }
         }

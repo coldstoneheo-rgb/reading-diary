@@ -59,12 +59,12 @@ class KyoboFontPolicyTest {
     assertEquals("앱과 빌드의 파일 이름이 다르다", HandwritingFont.FILE_NAME, gradleName)
   }
 
+  /** 비교판 범위 스위치는 사용자 결정(12-06 «넣는다 ㉡») 뒤 걷었다 — 다시 들어오지 않게. */
   @Test
-  fun scopeNamesMapAndDefaultToQuoteNote() {
-    assertEquals(HandwritingFont.Scope.QUOTE, HandwritingFont.scopeOf("quote"))
-    assertEquals(HandwritingFont.Scope.QUOTE_NOTE, HandwritingFont.scopeOf("quote_note"))
-    assertEquals(HandwritingFont.Scope.ALL, HandwritingFont.scopeOf("ALL"))
-    assertEquals(HandwritingFont.Scope.QUOTE_NOTE, HandwritingFont.scopeOf("??"))
+  fun scopeSwitchIsGone() {
+    assertTrue("빌드 속성 kyobo.scope가 남았다", "kyobo.scope" !in gradle.readText() && "KYOBO_SCOPE" !in gradle.readText())
+    val theme = File("src/main/java/com/example/ui/theme/HandwritingFont.kt").readText()
+    assertTrue("범위 스위치 · 앱 전체(Typography) 길이 남았다", "enum class Scope" !in theme && "Typography.inHandwriting" !in theme)
   }
 
   @Test
@@ -87,9 +87,6 @@ class KyoboFontPolicyTest {
   /** 글꼴을 읽는 동안 앱 이름을 기기 글꼴로 그리지 않는다(조건 9 · 깜빡임 0). 준비되면 손글씨로 나타난다. */
   @Test
   fun titleIsNotDrawnInTheDeviceFontWhileTheFontLoads() {
-    assertTrue(HandwritingFont.hideWhilePending(pending = true, slotUsesHandwriting = true))
-    assertTrue("준비 끝", !HandwritingFont.hideWhilePending(pending = false, slotUsesHandwriting = true))
-    assertTrue("기기 글꼴 자리는 비우지 않는다", !HandwritingFont.hideWhilePending(pending = true, slotUsesHandwriting = false))
     val dash = File("src/main/java/com/example/ui/screens/DashboardScreen.kt").readText()
     assertEquals("앱 이름이 읽는 동안 비워지지 않는다", 1, dash.split("modifier = Modifier.hideWhileNoteFontLoads()").size - 1)
     // 비운 동안에도 손글씨 줄 높이로 자리를 잡아, 나타날 때 아래 «전체 내역»이 밀리지 않는다.

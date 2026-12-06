@@ -1,7 +1,6 @@
 package com.example.ui.theme
 
 import android.content.res.AssetManager
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -39,9 +38,6 @@ object HandwritingFont {
   /** 같은 sp에서 손글씨가 기기 글꼴보다 작고 가늘게 읽혀(비교판 1.0배) 손글씨 자리만 키우는 배율. 줄 높이도 같이. */
   const val SIZE_BOOST = 1.15f
 
-  /** 손글씨 자리를 비워 둘지. 순수 함수 — JVM 시험. */
-  fun hideWhilePending(pending: Boolean, slotUsesHandwriting: Boolean): Boolean = pending && slotUsesHandwriting
-
   /** 공식 배포 파일 이름(개명 금지 · app/build.gradle.kts kyoboFontName과 같다). */
   const val FILE_NAME = "KyoboHandwriting2020pdy.otf"
 
@@ -54,16 +50,6 @@ object HandwritingFont {
 
   fun family(assets: AssetManager): FontFamily? =
     pickAsset(assets.list(ASSET_DIR))?.let { FontFamily(Font(it, assets, FontWeight.Normal)) }
-
-  /**
-   * 넣는 범위(비교판 TASK-2026-1204 완료 조건 5). 빌드 속성 -Pkyobo.scope=quote|quote_note|all 로 바꿔 그린다.
-   * QUOTE = 밑줄 문장만 · QUOTE_NOTE = 문장 + 내 메모 + 앱 이름 · ALL = 앱 전체(Typography 전부).
-   */
-  enum class Scope { QUOTE, QUOTE_NOTE, ALL }
-
-  fun scopeOf(name: String): Scope = Scope.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: Scope.QUOTE_NOTE
-
-  val scope: Scope get() = scopeOf(com.example.BuildConfig.KYOBO_SCOPE)
 }
 
 /** 밑줄 문장 자리의 글꼴. 손글씨가 없으면 null(= 스타일의 기기 글꼴). */
@@ -71,10 +57,10 @@ object HandwritingFont {
 @ReadOnlyComposable
 fun quoteFont(): FontFamily? = LocalHandwritingFont.current
 
-/** 내 메모 · 앱 이름 자리의 글꼴. 범위가 QUOTE면 null. */
+/** 내 메모 · 앱 이름 자리의 글꼴(사용자 결정 12-06: 범위 ㉡ = 문장 + 내 메모 + 앱 이름). 손글씨가 없으면 null. */
 @Composable
 @ReadOnlyComposable
-fun noteFont(): FontFamily? = LocalHandwritingFont.current?.takeIf { HandwritingFont.scope != HandwritingFont.Scope.QUOTE }
+fun noteFont(): FontFamily? = LocalHandwritingFont.current
 
 /** 손글씨가 있으면 그 글꼴 · 보통 모양(합성 기울임 · 굵기 없이) · [HandwritingFont.SIZE_BOOST] 크기로 바꾼 스타일. 없으면 그대로. */
 fun TextStyle.inHandwriting(family: FontFamily?): TextStyle =
@@ -92,21 +78,9 @@ fun TextStyle.handwritingSized(): TextStyle = copy(
  */
 @Composable
 fun TextStyle.reserveNoteSlot(): TextStyle =
-  if (HandwritingFont.hideWhilePending(LocalHandwritingPending.current, HandwritingFont.scope != HandwritingFont.Scope.QUOTE)) handwritingSized() else this
+  if (LocalHandwritingPending.current) handwritingSized() else this
 
-/** 메모 · 앱 이름 자리: 글꼴을 읽는 동안 기기 글꼴로 그리지 않고 자리만 지킨다(투명). 범위가 QUOTE면 이 자리는 기기 글꼴이라 그대로. */
+/** 메모 · 앱 이름 자리: 글꼴을 읽는 동안 기기 글꼴로 그리지 않고 자리만 지킨다(투명). */
 @Composable
 fun Modifier.hideWhileNoteFontLoads(): Modifier =
-  if (HandwritingFont.hideWhilePending(LocalHandwritingPending.current, HandwritingFont.scope != HandwritingFont.Scope.QUOTE)) alpha(0f) else this
-
-/** ALL 범위: Typography의 모든 스타일을 손글씨로. */
-fun Typography.inHandwriting(family: FontFamily): Typography = copy(
-  displayLarge = displayLarge.copy(fontFamily = family), displayMedium = displayMedium.copy(fontFamily = family),
-  displaySmall = displaySmall.copy(fontFamily = family), headlineLarge = headlineLarge.copy(fontFamily = family),
-  headlineMedium = headlineMedium.copy(fontFamily = family), headlineSmall = headlineSmall.copy(fontFamily = family),
-  titleLarge = titleLarge.copy(fontFamily = family), titleMedium = titleMedium.copy(fontFamily = family),
-  titleSmall = titleSmall.copy(fontFamily = family), bodyLarge = bodyLarge.copy(fontFamily = family),
-  bodyMedium = bodyMedium.copy(fontFamily = family), bodySmall = bodySmall.copy(fontFamily = family),
-  labelLarge = labelLarge.copy(fontFamily = family), labelMedium = labelMedium.copy(fontFamily = family),
-  labelSmall = labelSmall.copy(fontFamily = family),
-)
+  if (LocalHandwritingPending.current) alpha(0f) else this
