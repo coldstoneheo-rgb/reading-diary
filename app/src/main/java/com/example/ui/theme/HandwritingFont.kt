@@ -78,11 +78,21 @@ fun noteFont(): FontFamily? = LocalHandwritingFont.current?.takeIf { Handwriting
 
 /** 손글씨가 있으면 그 글꼴 · 보통 모양(합성 기울임 · 굵기 없이) · [HandwritingFont.SIZE_BOOST] 크기로 바꾼 스타일. 없으면 그대로. */
 fun TextStyle.inHandwriting(family: FontFamily?): TextStyle =
-  if (family == null) this else copy(
-    fontFamily = family, fontStyle = FontStyle.Normal, fontWeight = FontWeight.Normal,
-    fontSize = if (fontSize.isSpecified) fontSize * HandwritingFont.SIZE_BOOST else fontSize,
-    lineHeight = if (lineHeight.isSpecified) lineHeight * HandwritingFont.SIZE_BOOST else lineHeight,
-  )
+  if (family == null) this else handwritingSized().copy(fontFamily = family, fontStyle = FontStyle.Normal, fontWeight = FontWeight.Normal)
+
+/** 손글씨 자리 크기(글자 · 줄 높이 [HandwritingFont.SIZE_BOOST]배). 순수 함수 — JVM 시험. */
+fun TextStyle.handwritingSized(): TextStyle = copy(
+  fontSize = if (fontSize.isSpecified) fontSize * HandwritingFont.SIZE_BOOST else fontSize,
+  lineHeight = if (lineHeight.isSpecified) lineHeight * HandwritingFont.SIZE_BOOST else lineHeight,
+)
+
+/**
+ * 메모 · 앱 이름 자리를 비워 두는 동안에도 손글씨 크기 · 줄 높이로 자리를 잡는다 → 나타날 때 아래 줄(«전체 내역»)이 밀리지 않는다
+ * (에뮬레이터 기록: 보정 전 약 2dp 밀림). [hideWhileNoteFontLoads]와 짝.
+ */
+@Composable
+fun TextStyle.reserveNoteSlot(): TextStyle =
+  if (HandwritingFont.hideWhilePending(LocalHandwritingPending.current, HandwritingFont.scope != HandwritingFont.Scope.QUOTE)) handwritingSized() else this
 
 /** 메모 · 앱 이름 자리: 글꼴을 읽는 동안 기기 글꼴로 그리지 않고 자리만 지킨다(투명). 범위가 QUOTE면 이 자리는 기기 글꼴이라 그대로. */
 @Composable

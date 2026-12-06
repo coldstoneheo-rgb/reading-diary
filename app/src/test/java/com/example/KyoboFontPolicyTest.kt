@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.ui.theme.HandwritingFont
+import com.example.ui.theme.handwritingSized
 import com.example.ui.theme.inHandwriting
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -91,6 +92,10 @@ class KyoboFontPolicyTest {
     assertTrue("기기 글꼴 자리는 비우지 않는다", !HandwritingFont.hideWhilePending(pending = true, slotUsesHandwriting = false))
     val dash = File("src/main/java/com/example/ui/screens/DashboardScreen.kt").readText()
     assertEquals("앱 이름이 읽는 동안 비워지지 않는다", 1, dash.split("modifier = Modifier.hideWhileNoteFontLoads()").size - 1)
+    // 비운 동안에도 손글씨 줄 높이로 자리를 잡아, 나타날 때 아래 «전체 내역»이 밀리지 않는다.
+    assertEquals("앱 이름 자리 높이를 손글씨 기준으로 잡지 않는다", 1, dash.split(".inHandwriting(noteFont()).reserveNoteSlot()").size - 1)
+    val title = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, lineHeight = 24.sp)
+    assertEquals("비운 자리 줄 높이 = 손글씨 줄 높이", title.inHandwriting(androidx.compose.ui.text.font.FontFamily.Cursive).lineHeight, title.handwritingSized().lineHeight)
     val main = File("src/main/java/com/example/MainActivity.kt").readText()
     assertTrue("읽는 중 상태를 화면 트리에 내려 주지 않는다", "LocalHandwritingPending provides pending" in main)
     assertTrue("상한 뒤 비움을 풀지 않는다", "delay(HandwritingFont.PENDING_CAP_MS)" in main)
