@@ -128,6 +128,8 @@ class MainActivity : ComponentActivity() {
             val family = runCatching {
                 HandwritingFont.family(assets)?.also { createFontFamilyResolver(this@MainActivity).preload(it) }
             }.getOrNull()
+            // 글꼴 읽기 + preload에 걸린 시간(첫 화면 상한 FIRST_FRAME_WAIT_MS와 견주는 측정용 · 기기 밖으로 나가지 않음)
+            android.util.Log.i("HandwritingFont", "ready=${family != null} ms=${SystemClock.uptimeMillis() - started}")
             withContext(Dispatchers.Main) {
                 handwritingFont.value = family
                 handwritingSettled = true

@@ -83,9 +83,9 @@ class KyoboFontPolicyTest {
     fun count(file: String, needle: String) = File(dir, file).readText().split(needle).size - 1
     assertEquals("상세 문장 카드: 문장 · 메모", 1, count("BookDetailScreen.kt", ".inHandwriting(quoteFont())"))
     assertEquals("상세 문장 카드: 메모", 1, count("BookDetailScreen.kt", ".inHandwriting(noteFont())"))
-    assertEquals("기억 서랍 문장", 1, count("KnowledgeDrawerScreen.kt", ".inHandwriting(quoteFont())"))
+    assertEquals("기억 서랍 문장(카드 · 찾기 발췌)", 2, count("KnowledgeDrawerScreen.kt", ".inHandwriting(quoteFont())"))
     assertEquals("기억 서랍 메모 2곳", 2, count("KnowledgeDrawerScreen.kt", ".inHandwriting(noteFont())"))
-    assertEquals("문장 찾기 문장", 1, count("PhraseRecallScreen.kt", ".inHandwriting(quoteFont())"))
+    assertEquals("문장 찾기 문장(펼친 것 · 접힌 발췌)", 2, count("PhraseRecallScreen.kt", ".inHandwriting(quoteFont())"))
     assertEquals("문장 찾기 메모", 1, count("PhraseRecallScreen.kt", ".inHandwriting(noteFont())"))
     assertEquals("앱 이름", 1, count("DashboardScreen.kt", ".inHandwriting(noteFont())"))
     val main = File("src/main/java/com/example/MainActivity.kt").readText()

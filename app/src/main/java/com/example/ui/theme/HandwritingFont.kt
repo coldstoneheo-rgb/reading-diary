@@ -15,7 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
  * 교보 손글씨 2020 박도연(TASK-2026-1204). 파일은 레포 밖에 있고 빌드가 assets/fonts/로 이름 · 바이트 그대로 복사한다
  * (app/build.gradle.kts «교보 글꼴»). 파일이 없는 빌드(CI · 파일 없는 개발 PC)에서는 null → 부르는 쪽이 기기 글꼴을 쓴다.
  *
- * 굵기는 1개(Normal)뿐이다. Typeface 하나로 묶지 않고 Font(path, assets, weight)로 만들어, 굵게 요청은 Compose가 합성 굵기로 그린다.
+ * 굵기는 1개(Normal)뿐이다. Typeface 하나로 묶지 않고 Font(path, assets, weight)로 만든다. 손글씨 자리는 [inHandwriting]이
+ * 굵기 · 기울임을 Normal로 고정해 합성 굵기 · 기울임을 쓰지 않는다(예외: 문장 찾기의 «찾은 말» 강조 굵게 — 표시용).
  */
 /** 손글씨 글꼴. null = 파일 없는 빌드이거나 아직 못 읽음 → 기기 글꼴. 문장을 읽는 자리만 이것을 쓴다(자리는 비교판으로 정함). */
 val LocalHandwritingFont = staticCompositionLocalOf<FontFamily?> { null }

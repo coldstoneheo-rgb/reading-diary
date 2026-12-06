@@ -434,7 +434,8 @@ private fun RecallHitCard(
             } else {
                 Text(
                     text = buildAnnotatedString { append("«"); append(excerpt); append("»") },
-                    style = MaterialTheme.typography.bodyMedium,
+                    // 찾은 말 강조(굵게 + 배경)는 그대로 둔다 — 손글씨 위 굵게는 합성 굵기지만 «여기가 찾은 말»을 알리는 표시다.
+                    style = MaterialTheme.typography.bodyMedium.inHandwriting(quoteFont()),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )

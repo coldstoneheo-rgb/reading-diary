@@ -600,7 +600,7 @@ private fun MatchedRecordRow(record: MatchedRecord, dateFormat: SimpleDateFormat
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = record.excerpt,
-                style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic).inHandwriting(quoteFont()),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                 modifier = Modifier.weight(1f)
             )
