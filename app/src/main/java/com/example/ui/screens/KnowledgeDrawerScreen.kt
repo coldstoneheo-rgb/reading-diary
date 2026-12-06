@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.inHandwriting
+import com.example.ui.theme.noteFont
+import com.example.ui.theme.quoteFont
+
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -579,7 +583,7 @@ private fun MatchedRecordRow(record: MatchedRecord, dateFormat: SimpleDateFormat
                     )
                     Text(
                         text = record.note,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.inHandwriting(noteFont()),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                     )
                 }
@@ -596,7 +600,7 @@ private fun MatchedRecordRow(record: MatchedRecord, dateFormat: SimpleDateFormat
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = record.excerpt,
-                style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic).inHandwriting(quoteFont()),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                 modifier = Modifier.weight(1f)
             )
@@ -795,7 +799,8 @@ private fun ConnectionCard(sharedWord: SharedWord, highlightBookId: Int? = null)
                     // 단어가 실제로 들어 있는 원문. 메모·태그에서 나온 단어는 메모를 보여 근거가 비지 않게 한다(ADR-003 Q2).
                     Text(
                         text = if (q.source == QuoteSource.TEXT) q.text else "메모 · ${q.text}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = if (q.source == QuoteSource.TEXT) FontStyle.Italic else FontStyle.Normal),
+                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = if (q.source == QuoteSource.TEXT) FontStyle.Italic else FontStyle.Normal)
+                            .inHandwriting(if (q.source == QuoteSource.TEXT) quoteFont() else noteFont()),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                         maxLines = if (expanded) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis,
@@ -852,7 +857,7 @@ private fun DiaryResultCard(diary: Diary, bookTitle: String?, dateFormat: Simple
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = diary.selectedText,
-                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic).inHandwriting(quoteFont()),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                         modifier = Modifier.weight(1f)
                     )
@@ -863,7 +868,7 @@ private fun DiaryResultCard(diary: Diary, bookTitle: String?, dateFormat: Simple
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "나의 생각: ${diary.notes}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.inHandwriting(noteFont()),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
             }

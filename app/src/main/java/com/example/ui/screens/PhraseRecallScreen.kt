@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.inHandwriting
+import com.example.ui.theme.noteFont
+import com.example.ui.theme.quoteFont
+
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -426,11 +430,12 @@ private fun RecallHitCard(
                 RecallThumbnail(photos.firstOrNull(), hasRows = photos.isNotEmpty())
             }
             if (expanded) {
-                Text(text = "«${hit.selectedText}»", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "«${hit.selectedText}»", style = MaterialTheme.typography.bodyMedium.inHandwriting(quoteFont()))
             } else {
                 Text(
                     text = buildAnnotatedString { append("«"); append(excerpt); append("»") },
-                    style = MaterialTheme.typography.bodyMedium,
+                    // 찾은 말 강조(굵게 + 배경)는 그대로 둔다 — 손글씨 위 굵게는 합성 굵기지만 «여기가 찾은 말»을 알리는 표시다.
+                    style = MaterialTheme.typography.bodyMedium.inHandwriting(quoteFont()),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -460,7 +465,7 @@ private fun RecallHitCard(
             if (hit.note.isNotBlank()) {
                 Text(
                     text = "메모: ${hit.note}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.inHandwriting(noteFont()),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                     maxLines = if (expanded) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis

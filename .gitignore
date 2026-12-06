@@ -23,6 +23,11 @@ debug.keystore
 scratch/
 .codebase-memory/
 my-upload-key.jks
+# 글꼴 파일 커밋 0 — 교보 손글씨 2020 박도연은 재배포 금지(공개 레포에 올리면 재배포). 파일은 레포 밖에 둔다(app/build.gradle.kts «교보 글꼴»).
+*.otf
+*.ttf
+*.OTF
+*.TTF
 # 키 파일 일반 패턴(업로드 키 · 디버그 키 · 다른 이름의 키도 커밋 0)
 *.jks
 *.keystore
