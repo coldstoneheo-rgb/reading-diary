@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.ui.theme.HandwritingFont
+import com.example.ui.theme.inHandwriting
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -51,5 +52,43 @@ class KyoboFontPolicyTest {
     assertNull(HandwritingFont.pickAsset(arrayOf("readme.txt")))
     assertEquals("fonts/KyoboHandwriting2020pdy.otf", HandwritingFont.pickAsset(arrayOf("x.txt", "KyoboHandwriting2020pdy.otf")))
     assertEquals("fonts/A.TTF", HandwritingFont.pickAsset(arrayOf("b.otf", "A.TTF")))
+  }
+
+  @Test
+  fun scopeNamesMapAndDefaultToQuoteNote() {
+    assertEquals(HandwritingFont.Scope.QUOTE, HandwritingFont.scopeOf("quote"))
+    assertEquals(HandwritingFont.Scope.QUOTE_NOTE, HandwritingFont.scopeOf("quote_note"))
+    assertEquals(HandwritingFont.Scope.ALL, HandwritingFont.scopeOf("ALL"))
+    assertEquals(HandwritingFont.Scope.QUOTE_NOTE, HandwritingFont.scopeOf("??"))
+  }
+
+  @Test
+  fun inHandwritingSwapsFamilyWithoutSyntheticSlantOrWeight() {
+    val base = androidx.compose.ui.text.TextStyle(
+      fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+      fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+    )
+    assertEquals("손글씨 없으면 그대로", base, base.inHandwriting(null))
+    val hw = androidx.compose.ui.text.font.FontFamily.Cursive
+    val s = base.inHandwriting(hw)
+    assertEquals(hw, s.fontFamily)
+    assertEquals(androidx.compose.ui.text.font.FontStyle.Normal, s.fontStyle)
+    assertEquals(androidx.compose.ui.text.font.FontWeight.Normal, s.fontWeight)
+  }
+
+  /** 손글씨가 붙는 자리(비교판 ㉡ = 문장 + 내 메모 + 앱 이름). 배선을 지우면 빨강. */
+  @Test
+  fun readingPlacesUseTheHandwritingFont() {
+    val dir = File("src/main/java/com/example/ui/screens")
+    fun count(file: String, needle: String) = File(dir, file).readText().split(needle).size - 1
+    assertEquals("상세 문장 카드: 문장 · 메모", 1, count("BookDetailScreen.kt", ".inHandwriting(quoteFont())"))
+    assertEquals("상세 문장 카드: 메모", 1, count("BookDetailScreen.kt", ".inHandwriting(noteFont())"))
+    assertEquals("기억 서랍 문장", 1, count("KnowledgeDrawerScreen.kt", ".inHandwriting(quoteFont())"))
+    assertEquals("기억 서랍 메모 2곳", 2, count("KnowledgeDrawerScreen.kt", ".inHandwriting(noteFont())"))
+    assertEquals("문장 찾기 문장", 1, count("PhraseRecallScreen.kt", ".inHandwriting(quoteFont())"))
+    assertEquals("문장 찾기 메모", 1, count("PhraseRecallScreen.kt", ".inHandwriting(noteFont())"))
+    assertEquals("앱 이름", 1, count("DashboardScreen.kt", ".inHandwriting(noteFont())"))
+    val main = File("src/main/java/com/example/MainActivity.kt").readText()
+    assertTrue("글꼴을 화면 트리에 내려 주지 않는다", "CompositionLocalProvider(LocalHandwritingFont provides handwriting)" in main)
   }
 }

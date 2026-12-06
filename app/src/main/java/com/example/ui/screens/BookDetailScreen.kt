@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.inHandwriting
+import com.example.ui.theme.noteFont
+import com.example.ui.theme.quoteFont
+
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.TextRange
@@ -647,7 +651,7 @@ fun DiaryItemCard(
                             fontWeight = FontWeight.Medium,
                             fontSize = fontSize.sp,
                             lineHeight = (fontSize * 1.4f).sp
-                        ),
+                        ).inHandwriting(quoteFont()),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -659,7 +663,7 @@ fun DiaryItemCard(
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = fontSize.sp,
                                 lineHeight = (fontSize * 1.4f).sp
-                            ),
+                            ).inHandwriting(noteFont()),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

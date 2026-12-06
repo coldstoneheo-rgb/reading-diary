@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.inHandwriting
+import com.example.ui.theme.noteFont
+import com.example.ui.theme.quoteFont
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.rotate
@@ -69,7 +73,7 @@ fun DashboardScreen(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
-                            )
+                            ).inHandwriting(noteFont())
                         )
                         Text(
                             text = currentBookcaseName,

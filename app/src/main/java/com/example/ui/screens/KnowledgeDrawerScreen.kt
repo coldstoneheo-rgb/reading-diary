@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.inHandwriting
+import com.example.ui.theme.noteFont
+import com.example.ui.theme.quoteFont
+
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -579,7 +583,7 @@ private fun MatchedRecordRow(record: MatchedRecord, dateFormat: SimpleDateFormat
                     )
                     Text(
                         text = record.note,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.inHandwriting(noteFont()),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                     )
                 }
@@ -852,7 +856,7 @@ private fun DiaryResultCard(diary: Diary, bookTitle: String?, dateFormat: Simple
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = diary.selectedText,
-                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic).inHandwriting(quoteFont()),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                         modifier = Modifier.weight(1f)
                     )
@@ -863,7 +867,7 @@ private fun DiaryResultCard(diary: Diary, bookTitle: String?, dateFormat: Simple
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "나의 생각: ${diary.notes}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.inHandwriting(noteFont()),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
             }
