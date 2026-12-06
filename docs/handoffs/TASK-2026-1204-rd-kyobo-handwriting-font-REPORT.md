@@ -124,3 +124,10 @@ APK 안 글꼴 sha256 = `d15c23b18c2c7daf9d7c52f30eec7e6042389e15116a2db6cc3ae18
   - 변이 2건 빨강: ① `BookDetailScreen` 문장 배선 `.inHandwriting(quoteFont())` 뺌 → «상세 문장 카드: 문장 · 메모 expected:<1> but was:<0>» ② `LocalHandwritingFont provides null` → «글꼴을 화면 트리에 내려 주지 않는다». 되돌린 뒤 `git status` 깨끗 · 정책 시험 7 · 실패 0.
   - R8 release assets · AAB 크기: **못 함** — `bash scripts/measure-r8.sh`(서명 없는 `bundleReleaseR8Check`) 실행 줄이 자동 권한 분류기에 거부됨. 멈출 곳 (b)대로 다른 길로 돌아가지 않음. 사용자 손: `! bash scripts/measure-r8.sh` 뒤 `unzip -l app/build/outputs/bundle/releaseR8Check/app-releaseR8Check.aab | grep fonts/`.
   - critic · `gh pr checks`: 아래.
+  - critic 1회(12-06): 6/10 NEEDS_REVISION · 심각 0. 반영 → ① 기억 서랍 «책 사이의 연결» 원문 · 메모에 손글씨(빠진 자리) ② 시험이 `loadHandwritingFont()` 호출 · 비움 배선 고정 ③ 파일 없는 release 실패 · Roborazzi 실행 기록(아래) ④ 교보 파일은 이름이 정확히 같을 때만 고름 · 빌드도 개명 사본 거부 ⑤ 안 쓰는 import. 남김(경미): «나의 생각: » · «메모: » 접두어도 손글씨 · 서랍 머리의 앱 이름은 기기 글꼴 · 회전 때 다시 읽음(비움 상한 안).
+  - 파일 없는 release: `KYOBO_FONT_PATH=<없는 곳> gradle :app:copyReleaseKyoboFont` → «교보 글꼴 파일이 없다: …» · EXIT=1.
+  - 41fb74f 뒤: `gradle :app:testDebugUnitTest :app:verifyRoborazziDebug` → EXIT=0 · tests 682 · failures 0 · errors 0 · skipped 1(새 시험 1). 변이(앱 이름 비움 배선 뺌) → `titleIsNotDrawnInTheDeviceFontWhileTheFontLoads` 빨강 → 되돌림.
+- **E 닫음(설계 바꿈)** — 글꼴 읽기 + preload 콜드 3회(같은 에뮬레이터) = 1,485 / 1,260 / 2,946 ms → 400ms 상한 밖. LC 안 수용: 첫 프레임 잡기를 걷고, 읽는 동안(상한 `PENDING_CAP_MS` 3초) 앱 이름 자리를 투명하게 비워 두었다가 준비되면 손글씨로 나타낸다. 다시 잰 콜드 스타트 기록(10fps): 첫 앱 프레임 f_327부터 f_343까지 제목 자리 빈칸(부제 «전체 내역»은 보임) → f_344에 손글씨로 나타남 · **기기 글꼴 제목 프레임 0**. 깊은 화면의 문장 · 메모는 비우지 않음(첫 화면에서 눌러 들어가야 열리고, 읽기 상한 안에 들어갈 일이 드묾 — 상한 밖이면 기기 글꼴 → 손글씨로 바뀜).
+  - 초 단위의 까닭(새 측정 없이 아는 범위): 4.9MB CFF(.otf) 한글 글꼴을 Typeface로 만들 때 파일 전체를 읽고 해석하는 값이 대부분으로 본다. aapt는 .otf를 압축하지 않고 저장하므로 압축 풀기 값은 아니다(APK에 4,917,112 B 그대로).
+- **F 닫음** — ㉠ 1.0배 첫 화면 다시 찍음(책 2권) · 판 머리 3줄 · 줄 이름 넓힘. LC 직독 확인.
+- **G 닫음** — 손글씨 자리 크기 1.15배(줄 높이 같이, `HandwritingFont.SIZE_BOOST`). 판 두 장 맨 아래 줄 «㉡ + 손글씨 자리 1.15배». 책 상세 첫 화면 카드 수 전/후: 1.0배 3장 + 넷째 일부 → 같음 · 1.5배 2장 + 셋째 일부 → 같음. 360dp 잘림 · 겹침 0(눈으로 확인). 1.5배의 날짜 · 쪽 줄바꿈은 원래 있던 것.
