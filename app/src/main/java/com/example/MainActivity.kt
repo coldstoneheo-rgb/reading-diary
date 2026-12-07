@@ -2,7 +2,6 @@ package com.example
 
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
-import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -119,13 +118,10 @@ class MainActivity : ComponentActivity() {
     private val handwritingPending = mutableStateOf(true)
 
     private fun loadHandwritingFont() {
-        val started = SystemClock.uptimeMillis()
         lifecycleScope.launch(Dispatchers.IO) {
             val family = runCatching {
                 HandwritingFont.family(assets)?.also { createFontFamilyResolver(this@MainActivity).preload(it) }
             }.getOrNull()
-            // 글꼴 읽기 + preload에 걸린 시간(측정용 · 기기 밖으로 나가지 않음)
-            android.util.Log.i("HandwritingFont", "ready=${family != null} ms=${SystemClock.uptimeMillis() - started}")
             withContext(Dispatchers.Main) {
                 handwritingFont.value = family
                 handwritingPending.value = false
