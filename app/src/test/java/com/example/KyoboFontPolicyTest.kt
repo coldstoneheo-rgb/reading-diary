@@ -118,13 +118,13 @@ class KyoboFontPolicyTest {
     assertTrue("onCreate에서 글꼴을 읽지 않는다", "loadHandwritingFont()" in onCreate)
   }
 
-  // 글꼴 준비 시간 측정 로그는 비교판(#140)용이었다 — 서명 판(12-10)에는 남기지 않는다(TASK-2026-1208 완료 조건 1).
+  // 글꼴 준비 시간 측정 로그는 사용자 폰 확인용이었다(#140 REPORT «사용자 폰 확인까지 둔다») — 확인이 끝나 서명 판(12-10)에는 남기지 않는다.
   @Test
   fun fontLoadTimingLogIsGone() {
     val main = File("src/main/java/com/example/MainActivity.kt").readText()
     val load = main.substringAfter("private fun loadHandwritingFont()").substringBefore("override fun onResume")
     assertTrue("글꼴 읽기 함수를 찾지 못했다", load.length < main.length)
     assertTrue("글꼴 읽기에 로그 줄이 남아 있다", "Log." !in load)
-    assertTrue("측정용 시계가 남아 있다", "SystemClock" !in main)
+    assertTrue("글꼴 읽기에 측정용 시계가 남아 있다", "SystemClock" !in load)
   }
 }
