@@ -652,6 +652,10 @@ fun SettingsScreen(viewModel: ReadingViewModel) {
                             ) {
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     // 실제 머지 이력만 적는다(ADR-003 Q8). 버전 번호는 릴리스 때 오너가 정한 값(app/build.gradle.kts)을 따른다.
+                                    // 5번째 빌드(1.4)
+                                    Text("• 옮겨 적은 문장 · 내 메모 · 앱 이름을 손글씨 글꼴(교보 손글씨 2020 박도연)로 보여 줌", style = MaterialTheme.typography.bodySmall)
+                                    Text("• 앱 아이콘을 새 그림(꺾쇠 안 «문장서랍»)으로 바꿈", style = MaterialTheme.typography.bodySmall)
+                                    Text("• 글자를 읽는 중에 사진을 바꾸거나 지우면 앞 사진의 글이 새 사진에 들어오던 문제 수정", style = MaterialTheme.typography.bodySmall)
                                     // 4번째 빌드(1.3)
                                     Text("• 새 버전이 나오면 앱 위쪽 띠로 알리고, 받는 동안 진행률을, 다 받으면 \"다시 시작\"을 보여 줌", style = MaterialTheme.typography.bodySmall)
                                     Text("• 정밀 분석 결과를 기록 화면의 카드에 남겨 둠(창을 닫아도 사라지지 않음)", style = MaterialTheme.typography.bodySmall)
