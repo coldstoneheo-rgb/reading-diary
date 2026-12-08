@@ -4,8 +4,8 @@
 
 ## 체크리스트 (발주서 완료 조건 번호)
 
-- [ ] 1. versionCode 5 · versionName 1.4 + 앱 안 «변경 이력» 1.4 줄 PR #145 → 전체 단위 시험 → `[GATE?]` → 머지 → 서명 대상 SHA 40자
-- [ ] 2. `docs/SIGNING-DAY-2026-1210.md` U1 ~ U7 대조 · 문서 고침(이 PR)
+- [x] 1. versionCode 5 · versionName 1.4 + 앱 안 «변경 이력» 1.4 줄 PR #145 → 전체 단위 시험 → `[GATE?]` → 머지 → 서명 대상 SHA 40자(LC에 보냄)
+- [x] 2. `docs/SIGNING-DAY-2026-1210.md` U1 ~ U7 대조 · 문서 고침(이 PR)
 - [x] 3. 측정 로그 줄 grep — `grep -rn "HandwritingFont ready" app/` → 0건(main `2916c18` · #143에서 빠짐)
 - [x] 4. 프로덕션 신청 준비물 표(아래 §4)
 - [x] 5. 추출 품질 3 ~ 5번 — 유료 호출 없이 좁힌 것(아래 §5)
@@ -25,7 +25,11 @@
   • 글자를 읽는 중에 사진을 바꾸거나 지우면 앞 사진의 글이 편집창에 들어오던 문제를 고쳤습니다.
   </ko-KR>
   ```
-- 전체 단위 시험: (채울 것)
+- 전체 단위 시험(`gradle :app:testDebugUnitTest --max-workers=1 --no-parallel -Dorg.gradle.jvmargs=-Xmx2g`): 첫 이력 head 683 · 실패 0 · 건너뜀 1 · 8분 16초 → 문구 고친 head `1f148a7` 683 · 0 · 1 · 4분 15초. GitHub `unit-test` pass(3분 13초).
+- critic(effort 기본 · 레포 critic 정의): 8/10 PASS · 경미 4건 — 가운뎃점 띄어쓰기 · «앱 이름»이 런처 이름으로 읽힘 · «지우면 … 새 사진에»가 사실과 조금 어긋남 → 3건 고침. 4번째(시험 근거 없음)는 위 수치로 닫음.
+- LC 직독(05:0x): 둘째 줄 «(꺾쇠 안 «문장서랍»)» 풀이 빼기 → «• 앱 아이콘을 새 그림으로 바꿈»(앞 줄들은 큰따옴표를 쓰고 «꺾쇠»는 낯선 말) → 고친 head `198482c`에서 다시 시험: 683 · 0 · 1 · 5분 17초 · GitHub `unit-test` pass(4분 9초) · MERGEABLE / CLEAN.
+- **머지(레포 위임 · `gh pr merge 145 --squash --match-head-commit 198482c…`)**: main `2ebc4933792c54bb66f373edfe0e041c3dc083c6` = **12-10 서명 대상**. 원격 가지 삭제(`gh api -X DELETE …/refs/heads/chore/version-code-5-name-1-4`) · 로컬 가지 삭제 · 남은 원격 가지 8개(`git ls-remote --heads origin`).
+- 작업 폴더 `version-1-4`는 git 등록을 풀었으나 빌드 출력 폴더 일부가 «Filename too long» · 이 세션이 쓰는 중이라 빈 폴더 몇 개가 남음(내용 0 · 다음 창에서 지워도 됨).
 - 첫 시험 실행은 41초 만에 «SDK location not found»로 멈췄다 — 새 워크트리에 `local.properties`가 없다. 메인 체크아웃의 파일(키 `sdk.dir` 하나)을 복사해 다시 돌렸다.
 
 ## 2. `docs/SIGNING-DAY-2026-1210.md` 사용자 줄 대조 (#145 머지 뒤 main 기준)
@@ -90,4 +94,6 @@ git에 등록되지 않은 폴더 18개(`git worktree list`에 없음 · `.git` 
 
 ## 한 일 / 발견 / LC · 사용자에게 필요한 것
 
-(마감 때 채움)
+- **한 일**: #145 머지 → 서명 대상 main `2ebc4933792c54bb66f373edfe0e041c3dc083c6`(versionCode 5 · 1.4 · 변경 이력 3줄) · 서명 날 문서 W0 · W1 닫음 · W4 «SHA까지만 당김» · U 줄 대조 · 출시 노트 초안 · 신청 준비물 표 · ㉡ 후보 표 · 작업 폴더 표.
+- **발견**: ① 발주서 «버전만»과 서명 날 문서 W1(«변경 이력 줄»)이 어긋남 → LC가 W1 쪽으로 정함. ② 서명 SHA를 알린 뒤 문서 커밋이 붙으면 «HEAD = origin/main»이 깨짐 → `EXPECT_HEAD` + `git merge --ff-only <SHA>`로 해결(reset 0). ③ 정밀 분석이 응답 첫 조각만 씀(`GeminiApiClient.kt:129-131`) — ㉡ 후보 B. ④ git이 모르는 묵은 폴더 18개 · 약 0.4GB. ⑤ 새 워크트리는 `local.properties`가 없어 gradle이 41초 만에 멈춘다.
+- **필요한 것**: 사용자 — 12-10 직접 연 Git Bash 창에서 U4 · U5(`EXPECT_HEAD=2ebc4933792c54bb66f373edfe0e041c3dc083c6`). 워커 — 서명 직전 W4 · W5. LC · 사용자 판단 — 묵은 폴더 지우기 · ㉡ 후보 B draft를 1.4 뒤에 할지.
