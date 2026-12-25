@@ -60,6 +60,19 @@ class PolicyCopyTest {
     assertTrue(policy.contains("검색 결과·책 추가와 수정·책 목록·책 상세"))
   }
 
+  /** 무료 등급 키로 보낸 사진은 Google이 제품 개선에 쓰고 사람이 볼 수 있다(Gemini API 추가 약관) — 5항에서 빠지거나 흐려지지 않게 글자로 고정한다. */
+  @Test
+  fun publishedPolicy_section5StatesFreeTierUse() {
+    val policy = File("../docs/privacy/privacy-policy.html").readText()
+    val section5 = policy.substringAfter("<h2>5. ", "").substringBefore("<h2>6. ")
+    assertTrue(
+      section5.contains(
+        "<li>이용자의 키가 결제를 연결하지 않은 무료 등급이면, Google은 보낸 사진과 분석 결과를 제품 개선에 쓰고 사람이 검토할 수 있습니다(Google Gemini API 추가 약관). " +
+          "여백에 적은 메모도 사진에 함께 실립니다. 결제를 연결한 유료 등급에서는 제품 개선에 쓰지 않습니다.</li>"
+      )
+    )
+  }
+
   @Test
   fun terms_useCurrentAppNameAndMentionSearchTransfer() {
     assertTrue(TERMS_SUMMARY.contains("'문장서랍'"))
