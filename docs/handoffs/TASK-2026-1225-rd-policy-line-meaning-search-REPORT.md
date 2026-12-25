@@ -90,12 +90,7 @@ SHA-256 원본(main의 커밋된 바이트) = 게시본 = `49e1a2ce7c4d26682c69e
 
 ## 7. 사용자가 볼 것
 
-1. 방침의 «여백에 적은 메모도 사진에 함께 실립니다»는 자른 영역에 여백이 들었을 때만 사실이다. 앱은 고른 영역만 보낸다. 실제보다 넓게 알리는 쪽이다.
-2. Play 데이터 보안 답안(`docs/store-listing/CLOSED-TEST-2026-11.md:121`)의 사진 줄은 수집 «예» · 공유 «아니요» · 목적 «앱 기능»이다.
-   - 양식의 정의(Play 도움말 10787469 · 12-25 읽음): 앱 기능 «Used for features that are available in the app» · 분석 «Used to collect data about how users use the app or how it performs».
-   - 공유 예외: «based on a specific user-initiated action, where the user reasonably expects the data to be shared».
-   - 받는 쪽이 자기 제품 개선에 쓰는 것을 목적 칸에 적으라는 문장은 읽은 범위에서 찾지 못했다. 그 쪽의 절반쯤은 원문이 아니라 요약으로만 받아, «없다»고 단정하지 못한다. 콘솔은 바꾸지 않았다.
-3. 앱의 동의 문구와 확인 창은 다음 판(초안 «나»)까지 무료 등급의 제품 개선 이용과 사람 검토를 말하지 않는다. 지금은 방침에만 있다.
+사용자가 볼 것 셋은 LC에 넘김(12-25).
 
 ## 8. 어긋난 일(그대로 적음)
 
